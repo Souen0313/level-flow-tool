@@ -1,0 +1,1129 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>關卡流程工具</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#12151b; --panel:#1a1f28; --panel2:#222935; --line:#2f3846; --text:#e6e9ef; --dim:#8a94a6; --faint:#5b6577;
+  --a1:#3fb6a8; --a2:#e0a43a; --a3:#e2575a; --gold:#ffd166; --ok:#6cc070; --q:#b48cff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"PingFang TC","Noto Sans TC",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--dim)}
+button.on{background:#334055;border-color:#7a8ba6}
+input,select,textarea{background:#11151c;border:1px solid var(--line);border-radius:5px;padding:5px 7px;width:100%}
+textarea{resize:vertical;min-height:54px}
+header{position:sticky;top:0;z-index:20;background:rgba(18,21,27,.96);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header h1{font-size:16px;margin:0 8px 0 0;white-space:nowrap}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--dim);white-space:nowrap}
+.stat b{color:var(--text)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+.spacer{flex:1}
+#saved{color:var(--faint);font-size:12px;white-space:nowrap}
+#banner{display:none;background:#3a2f17;color:#ffe2a6;padding:6px 16px;font-size:13px;border-bottom:1px solid #5a4a22}
+main{padding:14px 16px 60px;transition:margin-right .2s}
+body.drawer main{margin-right:var(--dw,440px)}
+body.drawer header{padding-right:calc(var(--dw,440px) + 16px)}
+@media (max-width:900px){body.drawer main,body.drawer header{margin-right:0;padding-right:16px}#drawer{width:min(440px,92vw)}}
+h2{font-size:14px;color:var(--dim);margin:18px 0 8px;font-weight:600;letter-spacing:.04em}
+/* flow */
+#flow{display:flex;gap:14px;overflow-x:auto;padding-bottom:10px}
+.act{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px 10px;border-top:4px solid var(--ac)}
+.act{--ac:var(--a1)}
+.acthead .n,.acthead .r{cursor:pointer}
+.act.empty .lane{min-height:60px}
+.addact{flex:none;width:110px;border:1px dashed var(--line);border-radius:10px;color:var(--faint);background:transparent}
+.acthead{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}
+.acthead .n{font-weight:700;color:var(--ac)}
+.acthead .r{color:var(--dim);font-size:12px}
+.lane{display:flex;align-items:stretch;gap:0}
+.card{position:relative;width:184px;flex:none;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 9px;cursor:pointer;margin-right:18px;user-select:none}
+.card:not(:last-child)::after{content:"";position:absolute;right:-15px;top:50%;border:6px solid transparent;border-left:9px solid var(--faint);transform:translateY(-50%)}
+.card:hover{border-color:var(--dim)}
+.card.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.card.story{background:#1d2230;border-style:dashed}
+.card.cut{opacity:.28;filter:grayscale(1)}
+.card.dragover{outline:2px dashed var(--gold);outline-offset:3px}
+.card .code{font-size:11px;color:var(--ac);font-weight:700;letter-spacing:.05em}
+.card .t{font-weight:700;font-size:13px;line-height:1.25;margin:1px 0 2px}
+.card .p{color:var(--dim);font-size:12px}
+.card .meta{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;color:var(--dim)}
+.bar{display:flex;gap:2px;margin-top:5px}
+.bar i{flex:1;height:5px;border-radius:2px;background:#2c3441}
+.bar i.f{background:var(--ac)}
+.bar.sb{margin-top:2px}.bar.sb i{height:3px}.bar.sb i.f{background:var(--q)}
+#blueBox{display:grid;gap:6px}
+.brow{display:grid;grid-template-columns:190px 1fr;gap:8px;align-items:stretch}
+.brow.cut{opacity:.3}
+.blab{font-size:12px;cursor:pointer;line-height:1.3}.blab span{color:var(--faint)}
+.btrack{display:flex;gap:2px;min-height:40px}
+.blk{position:relative;border-radius:4px;overflow:hidden;cursor:pointer;font-size:10.5px;color:#e9edf3;padding:9px 3px 2px;line-height:1.2;min-width:6px}
+.blk span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blk .sbar{position:absolute;left:0;top:0;height:4px;background:var(--q)}
+.blk .cp{position:absolute;right:2px;top:3px;font-size:9px;color:#b9f6c4}
+.blk .sn{position:absolute;left:2px;top:3px;font-size:9px;color:#f2c46d}
+.snode{display:inline-flex;align-items:center;gap:3px;font-size:12px;color:#f2c46d;white-space:nowrap}
+.blk.empty{background:#1c222c;border:1px dashed var(--line);color:var(--faint);text-align:center}
+.blk:hover{outline:1px solid var(--gold)}
+.badges{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}
+.bd{font-size:11px;border-radius:4px;padding:0 5px;border:1px solid var(--line);color:var(--dim)}
+.bd.boss{color:#ffb4b4;border-color:#7a3a3a;background:#3a1f22}
+.bd.mini{color:#ffd9a6;border-color:#6d5228;background:#33291a}
+.bd.gb{color:#1b1b1b;background:var(--gold);border-color:var(--gold);font-weight:700}
+.bd.q{color:#e1d2ff;border-color:#5b4a85;background:#2a2340}
+.bd.s{color:#9fd8ff;border-color:#2f5670}
+.chips{margin-top:5px;font-size:11px;color:#b8c0cf;line-height:1.35}
+.chips div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips div::before{content:"＋ ";color:var(--ac)}
+.add{width:120px;flex:none;border:1px dashed var(--line);border-radius:8px;color:var(--faint);display:flex;align-items:center;justify-content:center;cursor:pointer;background:transparent}
+.add:hover{color:var(--text);border-color:var(--dim)}
+/* tabs */
+.tabs{display:flex;gap:6px;margin-top:14px;border-bottom:1px solid var(--line)}
+.tabs button{border-radius:6px 6px 0 0;border-bottom:0}
+.pane{display:none;background:var(--panel);border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;padding:12px}
+.pane.on{display:block}
+#chart svg{display:block}
+.hint{color:var(--faint);font-size:12px;margin:4px 0 8px}
+/* matrix */
+.mx{overflow-x:auto}
+.mx table{border-collapse:collapse;font-size:12px}
+.mx th,.mx td{border:1px solid var(--line);padding:3px 5px;text-align:center;white-space:nowrap}
+.mx th{color:var(--dim);font-weight:600;position:sticky;top:0;background:var(--panel)}
+.mx td.n{text-align:left;min-width:170px}
+.mx td.c{cursor:pointer;min-width:40px;height:26px}
+.mx td.c:hover{background:#2a3242}
+.mx td.c.v1{background:#1f3b36;color:#9ff0e2}
+.mx td.c.v2{background:#3a3420;color:#ffe39a}
+.mx td.c.v3{background:#3a2626;color:#ffb3b3}
+.mx td.c.v4{background:#2c2440;color:#d8c6ff}
+.mxlg{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 8px;font-size:12px;color:#aeb7c6}
+.mxlg span{display:inline-flex;align-items:center;gap:6px}.mxlg i{font-style:normal;padding:1px 7px;border-radius:3px;font-size:12px}
+.mxlg i.v1{background:#1f3b36;color:#9ff0e2}.mxlg i.v2{background:#3a3420;color:#ffe39a}.mxlg i.v3{background:#3a2626;color:#ffb3b3}.mxlg i.v4{background:#2c2440;color:#d8c6ff}
+.mxlg .mxlg2{flex-basis:100%;color:#7d8798}
+.mx th.cut,.mx td.cut{opacity:.3}
+.mx .x{color:var(--faint);cursor:pointer;margin-left:4px}
+/* questions */
+.ql{display:grid;gap:8px}
+.qi{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;grid-template-columns:52px 1fr;gap:4px 10px}
+.qi.done{opacity:.55}
+.qi .qid{color:var(--q);font-weight:700}
+.qi .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.qi .row .bd{cursor:pointer}
+/* drawer */
+#drawer{position:fixed;top:0;right:0;width:var(--dw,440px);max-width:calc(100vw - 120px);height:100vh;background:var(--panel);border-left:1px solid var(--line);z-index:30;transform:translateX(100%);transition:transform .2s;display:flex;flex-direction:column}
+body.drawer #drawer{transform:none}
+#dGrip{position:absolute;left:-4px;top:0;width:9px;height:100%;cursor:ew-resize;z-index:2}
+#dGrip::after{content:'';position:absolute;left:3px;top:50%;width:3px;height:44px;margin-top:-22px;border-radius:2px;background:var(--line);transition:background .15s}
+#dGrip:hover::after,body.resizing #dGrip::after{background:var(--gold)}
+body.resizing{cursor:ew-resize;user-select:none}
+body.resizing #drawer,body.resizing main{transition:none}
+#drawer .db{container-type:inline-size}
+@container (min-width:900px){.segs{grid-template-columns:1fr 1fr}}
+@container (min-width:640px){.sg .mech textarea{min-height:80px}}
+#drawer .dh{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+#drawer .dh b{flex:1}
+#drawer .db{padding:10px 14px 40px;overflow-y:auto;flex:1}
+.f{margin-bottom:9px}
+.f label{display:block;color:var(--dim);font-size:12px;margin-bottom:2px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.chk{display:flex;align-items:center;gap:6px}
+.chk input{width:auto}
+.segs{display:grid;gap:8px}
+.sg{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:7px}
+.sg .sgh{display:flex;gap:6px;align-items:center;margin-bottom:5px}
+.sg .sgh b{color:var(--gold);width:22px}
+.sg .sgh b.dragh{width:auto;min-width:34px;cursor:grab;user-select:none;padding:3px 5px;border-radius:5px;white-space:nowrap}
+.sg .sgh b.dragh:hover{background:#2e2a1a}
+.sg.dragging{opacity:.35}
+.sg.drop-before{box-shadow:0 -3px 0 0 var(--gold)}
+.sg.drop-after{box-shadow:0 3px 0 0 var(--gold)}
+.sg .sgh input{flex:1}
+.sg .grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.sg .grid input{font-size:12px;padding:3px 6px;width:100%;box-sizing:border-box}
+.sg .sf{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sg .sf span{font-size:10.5px;color:var(--dim);letter-spacing:.02em}
+.sg .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-bottom:5px}
+.sg .g2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.sg select{font-size:12px;padding:3px 4px;width:100%}
+.sg .foe{background:#1b2029;border:1px solid var(--line);border-radius:6px;padding:5px 6px;margin-bottom:5px}
+.sg .foe .fh{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--dim);margin-bottom:4px}
+.sg .foe .fh .tp{margin-left:auto;font-size:11px;font-weight:700;padding:1px 6px;border-radius:9px}
+.sg .chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}
+.sg .chip{display:inline-flex;align-items:center;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1px 3px 1px 8px;font-size:12px}
+.sg .chip.boss{border-color:#7a3a3c;color:#ffb3b3}
+.sg .chip.elite{border-color:#6a5a2a;color:#ffe0a0}
+.sg .chip button{padding:0 5px;font-size:11px;border:0;background:none;color:var(--dim);min-width:0}
+.sg .chip b{min-width:14px;text-align:center}
+.chip[draggable="true"]{cursor:grab;user-select:none}
+.chip.dragging{opacity:.35}
+.chip.ins-before{box-shadow:-3px 0 0 0 var(--gold)}
+.chip.ins-after{box-shadow:3px 0 0 0 var(--gold)}
+.sg .foe.drop-in{outline:2px dashed var(--gold);outline-offset:1px}
+.pal{position:sticky;top:-10px;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 7px;margin:0 0 6px}
+.pal .ph{font-size:10.5px;color:var(--dim);margin-bottom:3px;display:flex;gap:6px;align-items:center}
+.pal .ph button{margin-left:auto;font-size:11px;padding:1px 7px}
+.pal .pchips{display:flex;flex-wrap:wrap;gap:4px}
+.pal .chip{display:inline-flex;align-items:center;background:#1b2029;border:1px solid var(--line);border-radius:12px;padding:1px 8px;font-size:12px}
+.pal .chip.boss{border-color:#7a3a3c;color:#ffb3b3}.pal .chip.elite{border-color:#6a5a2a;color:#ffe0a0}
+.pal .chip i{font-style:normal;color:var(--dim);margin-left:3px;font-size:11px}
+.newfoe{display:grid;grid-template-columns:1.4fr .9fr .6fr auto auto;gap:4px;margin-top:4px;padding:5px;border:1px dashed var(--gold);border-radius:6px}
+.newfoe input,.newfoe select{font-size:12px;padding:3px 5px;min-width:0}
+.lib tr.dragging{opacity:.35}
+.lib tr.drop-before td{box-shadow:inset 0 3px 0 0 var(--gold)}
+.lib tr.drop-after td{box-shadow:inset 0 -3px 0 0 var(--gold)}
+.lib td.lh{cursor:grab;color:var(--dim);user-select:none;width:18px;text-align:center}
+.lib td.act{white-space:nowrap}
+.lib td.act button{font-size:11px;padding:1px 6px}
+.sg .pk{background:#1a2420;border:1px solid #2c3d35;border-radius:6px;padding:5px 6px;margin-bottom:5px}
+.sg .pk .fh{font-size:10.5px;color:#8fc0a4;margin-bottom:4px;display:flex;align-items:center}
+.sg .pk .fh .toItems{margin-left:auto;font-size:10.5px;padding:1px 6px}
+.sg .pk .fr{display:grid;grid-template-columns:1fr 1.2fr 1.5fr;gap:4px}
+.sg .chip.it{background:#1f3329;border-color:#2f5442}
+.sg .chip.it .inum{width:52px;padding:0 3px;font-size:12px;margin-left:4px}
+.sg .chip.it em{font-style:normal;color:var(--dim);margin:0 2px}
+table.ely-t select,table.ely-t input{width:100%;font-size:12px;padding:2px 3px}
+table.ely-t td.inh select,table.ely-t td.inh input{color:#6b7587}
+table.ely-t td.own select,table.ely-t td.own input{color:#e6ebf2;font-weight:600}
+table.ely-t td.chn{cursor:pointer}
+table.ely-t td.cap,.ely b.cap{color:#9fd3b6;font-weight:600;white-space:nowrap}
+.ely b.cap{font-size:12px;padding:4px 0}
+i.capw{display:block;font-style:normal;color:#ffb070;font-size:10.5px}
+table.ely-t td.chn:hover{background:#1e2430}
+.sg details.fold{margin-bottom:5px;font-size:11px;color:var(--dim)}
+.sg details.fold summary{cursor:pointer;padding:2px 0}
+.sg details.fold .g2{margin-top:4px}
+.sg .sgh .fbtn{min-width:0;padding:1px 6px;font-size:12px;color:var(--dim)}
+.sg.folded{padding:5px 7px}
+.sg.folded .sgh{margin-bottom:2px}
+.sg .fsum{font-size:11.5px;color:#c9b98a;background:#26231a;border-radius:5px;padding:3px 7px;cursor:pointer;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sg .fsum.none{color:#6b7587;background:none;padding:0 2px}
+.sg .scn{display:grid;grid-template-columns:1fr;margin-bottom:5px}
+.sg .scn input{font-size:12px;padding:3px 6px}
+.sg details.cast{background:#1d1f2c;border:1px solid #33364d;border-radius:6px;padding:4px 6px;margin-bottom:5px;font-size:11px}
+.sg details.cast summary{cursor:pointer;color:#a9b0e0}
+.sg details.cast summary em{font-style:normal;color:var(--dim);margin-left:4px}
+.sg details.cast .chips{margin-top:5px}
+.sg .chip.cs{background:#262a40;border-color:#43487a}
+.sg details.cast .fr{display:grid;grid-template-columns:1fr 1.5fr auto;gap:4px}
+.segbar{display:flex;gap:6px;margin:0 0 6px}
+.segbar button{font-size:11px;padding:1px 8px}
+.dlgw{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;display:flex;align-items:center;justify-content:center}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:320px;max-width:480px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.dlg .dm{font-size:13px;margin-bottom:8px;white-space:pre-wrap}
+.dlg .di{width:100%;box-sizing:border-box;margin-bottom:8px}
+.dlg .db2{display:flex;gap:6px;justify-content:flex-end}
+.ely{background:#1a2420;border:1px solid #2c3d35;border-radius:8px;padding:8px;margin-bottom:10px}
+.ely .eh{font-size:12px;color:#8fc0a4;margin-bottom:6px}
+.ely .eh span{color:var(--dim);font-size:11px;margin-left:6px}
+.ely .eg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.ely label{display:flex;flex-direction:column;font-size:10.5px;color:var(--dim);gap:2px}
+table.ely-t{border-collapse:collapse;width:100%;font-size:12px}
+table.ely-t th,table.ely-t td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
+table.ely-t th{color:var(--dim);font-weight:500}
+table.ely-t td.inh{color:#6b7587}
+.sg .foe .fr{display:grid;grid-template-columns:1.3fr .9fr 1.6fr;gap:4px}
+.sg .mech{margin-bottom:5px}
+.sg .script{margin-bottom:5px}
+.sg .script span{color:#c9b6ff;font-size:12px;font-weight:700}
+.sg .script textarea{width:100%;box-sizing:border-box;font-size:13px;line-height:1.5;border:1px solid #4e4280;background:#1d1a2c;padding:5px 7px;min-height:44px;resize:vertical}
+#pTitle{cursor:pointer}
+#pTitle:hover{color:var(--gold)}
+.hbtn{white-space:nowrap}
+.setf{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 12px;max-width:900px}
+.setf textarea{min-height:60px}
+#banner button{margin-left:6px}
+.sg .mech span{color:var(--gold);font-size:12px;font-weight:700}
+.sg .mech textarea{width:100%;box-sizing:border-box;font-size:13px;line-height:1.45;border:1px solid #6b5a2a;background:#231f14;padding:5px 7px;min-height:52px;resize:vertical}
+.tp.ok{background:#1f3a2a;color:#8fe0a6}.tp.mid{background:#3a341c;color:#ffd98a}.tp.hi{background:#43261f;color:#ffab8a}.tp.over{background:#4a1c22;color:#ff8f9a}
+.lib{width:100%;border-collapse:collapse;font-size:13px}
+.lib th,.lib td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+.lib th{color:var(--dim);font-weight:400;font-size:12px}
+.lib input,.lib select{font-size:12px;padding:2px 5px;width:100%;box-sizing:border-box}
+.lib td.u{color:var(--dim);font-size:12px}
+.danger{color:#ffb0b0;border-color:#6a3434}
+.qlink{font-size:12px;background:#231f33;border:1px solid #43386a;border-radius:6px;padding:5px 7px;margin-bottom:5px;color:#ddd0ff}
+.rm{margin-top:10px;color:var(--dim);font-size:12px}
+.rm button{font-size:12px;padding:2px 7px;margin-left:6px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="pTitle" title="點一下改專案名稱"></h1>
+  <span class="stat" id="stChap"></span>
+  <span class="stat" id="stTime"></span>
+  <span class="stat" id="stQ"></span>
+  <span class="seg"><button id="vS" class="on" title="全部章節">完整版</button><button id="vM" title="只看「精簡版保留」打勾的章">精簡版</button></span>
+  <span class="spacer"></span>
+  <span id="saved"></span>
+  <button id="bUndo" class="hbtn" title="上一步（Ctrl+Z）">↶ 上一步</button>
+  <button id="bSaveAs" class="hbtn" title="選一個 JSON 檔當存檔，之後每次修改都自動存進去（Chrome／Edge）">💾 存成檔案…</button>
+  <button id="bOpen" class="hbtn" title="開啟之前存的 JSON 存檔，之後的修改自動存回那個檔（Chrome／Edge）">📂 開啟檔案…</button>
+  <button id="bJson" class="hbtn" title="下載一份 JSON 備份（任何瀏覽器都能用）">⬇ 匯出備份</button>
+  <button id="bImport" class="hbtn" title="從 JSON 備份載入（會取代目前內容，可用「上一步」還原）">⬆ 匯入備份</button>
+  <button id="bMd" class="hbtn" title="匯出成 Markdown 文件，方便貼到文件或給別人看">匯出 md</button>
+  <button id="bReset" class="hbtn danger" title="清空目前內容，回到範例資料">重設為範例</button>
+  <input type="file" id="fImport" accept=".json,application/json" style="display:none">
+</header>
+<div id="banner"></div>
+<main>
+  <h2>章節流程　<span class="hint">點卡片編輯・拖曳卡片換順序（可跨幕）・點幕名可改名／刪除・虛線框＝劇情章・★＝原型（灰盒）範圍</span></h2>
+  <div id="flow"></div>
+  <div class="legend"><span id="actLegend" style="display:contents"></span>
+    <span><span class="bd s">砍</span>精簡版會砍掉的章</span><span><span class="bd mini">小 Boss</span></span><span><span class="bd boss">Boss</span></span><span><span class="bd q">❓2</span>相關待決問題</span>
+  </div>
+  <div class="tabs">
+    <button data-tab="chart" class="on">強度曲線（遊戲＋劇情）</button>
+    <button data-tab="blue">分段藍圖</button>
+    <button data-tab="mx">新要素教學曲線</button>
+    <button data-tab="ely">玩家狀態與拾取</button>
+    <button data-tab="lib">敵人庫</button>
+    <button data-tab="items">道具庫</button>
+    <button data-tab="cast">角色庫</button>
+    <button data-tab="scenes">場景庫</button>
+    <button data-tab="qs">待決問題</button>
+    <button data-tab="set">專案設定</button>
+  </div>
+  <div class="pane on" id="chart"><div class="hint">上層＝劇情強度（紫色曲線），中層＝遊戲強度（折線），下層＝時長。點裡的數字就是值，上下拖曳可改；點章號打開編輯。</div><div id="chartBox"></div></div>
+  <div class="pane" id="blue"><div class="hint">每章一列：方塊寬度＝時長、顏色＝遊戲強度（冷→熱）、上緣紫條＝劇情強度、✓＝重生點、★＝劇情節點（兩種都會存檔；一般自動存檔由遊戲自己判斷，不用填）。滑過看細節，點開編輯。</div><div id="blueBox"></div></div>
+  <div class="pane" id="mx"><div class="mxlg">
+    <span><i class="v1">教</i>第一次登場：安全的地方單獨出現，讓玩家看懂</span>
+    <span><i class="v2">測</i>考一次：2 隻，或放在不利的地形</span>
+    <span><i class="v4">混</i>混搭：跟已經學過的敵人／機關一起出</span>
+    <span><i class="v3">變</i>變奏：放進特殊環境或改規則，做出新花樣</span>
+    <span><i class="v4">教測</i><i class="v4">教測混</i>同一章裡連走好幾步</span>
+    <span class="mxlg2">每一列是一個新要素（敵人、地形、危險物、配置、系統），每一欄是一章；一個要素照「教 → 測 → 混 → 變」的順序在各章出場，空格＝這章沒有。</span>
+  </div><div class="hint">點格子輪流切換：教 → 測 → 混 → 變 → 教測 → 教測混 → 空白（Shift＋點＝倒退）・點要素名稱可改名</div><div class="mx" id="mxBox"></div><button id="addEl" style="margin-top:8px">＋ 新增要素</button></div>
+  <div class="pane" id="ely"><div class="hint">每章開場時玩家帶什麼、每章能撿到什麼。可以直接在表格裡改；灰字＝沿用上一章，白粗字＝這章有改。拾取放在各段，點章名或拾取欄打開那章。要追蹤哪些狀態（血量、武器、能力…）在下面的「狀態欄位」自己定。</div><div id="elyBox"></div>
+    <h2>狀態欄位</h2><div class="hint">每一列是一個要追蹤的玩家狀態。「選項」用逗號分開，會變成下拉選單（也能選「其他…」自己打）；「單位」會接在數值後面，例如「 格」。</div><table class="lib" id="pfBox"></table><button id="addPf" style="margin-top:8px">＋ 新增欄位</button></div>
+  <div class="pane" id="lib"><div class="hint">節拍表裡的敵人都從這裡選。改威脅點，所有段落自動重算；改名字，所有段落一起改。具名 Boss 不計點（留空）。</div><table class="lib" id="libBox"></table><button id="addLib" style="margin-top:8px">＋ 新增敵人</button></div>
+  <div class="pane" id="cast"><div class="hint">節拍表「出場 cast」都從這裡選。勾「預設出場」的角色，是段落沒另外設定時自動出場的人（通常只有主角）。改名字，所有段落一起改。編號可以留空。</div><table class="lib" id="castBox"></table><button id="addCast" style="margin-top:8px">＋ 新增角色</button></div>
+  <div class="pane" id="scenes"><div class="hint">節拍表「場景群組」的下拉選單從這裡選；空白＝同上一段，所以只在換場景的那段選。改名字，所有段落一起改；沒有段落用到才能刪。「實際用到」把同上的段也算進去。</div><table class="lib" id="sceneBox"></table><button id="addScene" style="margin-top:8px">＋ 新增場景</button></div>
+  <div class="pane" id="items"><div class="hint">節拍表「重生點／拾取」的道具都從這裡選。改名字，所有段落一起改；單位留空＝不用數量（例如武器、永久升級）。編號可以留空。</div><table class="lib" id="itemBox"></table><button id="addItem" style="margin-top:8px">＋ 新增道具</button></div>
+  <div class="pane" id="qs"><div class="hint">還沒想清楚、之後要決定的事。可以標相關章節，章節卡片上會出現 ❓ 數字。</div><div class="ql" id="qBox"></div><button id="addQ" style="margin-top:8px">＋ 新增問題</button></div>
+  <div class="pane" id="set"><div class="hint">專案名稱、版本、匯出用的畫面尺寸，以及會寫進 md 總覽的說明文字。全部都可以改。</div><div id="setBox"></div></div>
+  <div class="rm" id="rmBox"></div>
+</main>
+<aside id="drawer"><div id="dGrip" title="拖曳調整寬度（雙擊回到預設）"></div><div class="dh"><b id="dTitle"></b><button id="dClose">關閉 ✕</button></div><div class="db" id="dBody"></div></aside>
+
+<script src="sample_data.js"></script>
+<script src="flow_md.js"></script>
+<script>
+(() => {
+'use strict';
+const KEY = 'level-flow-tool-v1';
+const SAMPLE = JSON.parse(JSON.stringify(window.LEVEL_DATA));
+// 頁內對話框（不用瀏覽器內建的 prompt／confirm／alert，有些環境會擋）
+function dlg(msg, def, mode) { return new Promise((res) => {
+  const w = document.createElement('div'); w.className = 'dlgw';
+  w.innerHTML = `<div class="dlg"><div class="dm"></div>${mode === 'ask' ? '<input class="di">' : ''}<div class="db2">${mode === 'tell' ? '' : '<button class="dx">取消</button>'}<button class="dok">確定</button></div></div>`;
+  w.querySelector('.dm').textContent = msg; const inp = w.querySelector('.di'); if (inp) inp.value = def == null ? '' : def;
+  const done = (v) => { w.remove(); res(v); };
+  w.querySelector('.dok').onclick = () => done(mode === 'ask' ? inp.value : true);
+  const x = w.querySelector('.dx'); if (x) x.onclick = () => done(mode === 'ask' ? null : false);
+  w.onkeydown = (e) => { if (e.key === 'Enter') w.querySelector('.dok').click(); if (e.key === 'Escape') done(mode === 'ask' ? null : mode === 'tell' ? true : false); };
+  document.body.appendChild(w); setTimeout(() => (inp || w.querySelector('.dok')).focus(), 0); }); }
+const ask = (m, d) => dlg(m, d, 'ask'), okq = (m) => dlg(m, null, 'ok'), tell = (m) => dlg(m, null, 'tell');
+let D, view = 'S', sel = null, undo = [];
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const CYCLE = ['', '教', '測', '混', '變', '教測', '教測混'];
+// 單調三次曲線（Fritsch–Carlson）：平滑、而且不會衝過資料點（Catmull-Rom 會）。劇情線用；遊戲強度仍是折線。
+function smoothPath(pts) {
+  const n = pts.length; if (n < 2) return n ? `M${pts[0][0]},${pts[0][1]}` : '';
+  const dx = [], m = [], t = new Array(n);
+  for (let i = 0; i < n - 1; i++) { dx[i] = pts[i + 1][0] - pts[i][0]; m[i] = (pts[i + 1][1] - pts[i][1]) / dx[i]; }
+  t[0] = m[0]; t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = (m[i - 1] * m[i] <= 0) ? 0 : (m[i - 1] + m[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
+    const a = t[i] / m[i], b = t[i + 1] / m[i], q = a * a + b * b;
+    if (q > 9) { const k = 3 / Math.sqrt(q); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; }
+  }
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    d += `C${pts[i][0] + h},${pts[i][1] + t[i] * h} ${pts[i + 1][0] - h},${pts[i + 1][1] - t[i + 1] * h} ${pts[i + 1][0]},${pts[i + 1][1]}`;
+  }
+  return d;
+}
+const stageClass = (v) => !v ? '' : v.includes('變') ? 'v3' : v.length > 1 ? 'v4' : v === '教' ? 'v1' : v === '測' ? 'v2' : v === '混' ? 'v4' : '';
+
+// ── 存檔 ──
+// 1. 每次修改都立刻存進這個瀏覽器（localStorage）。同一台電腦、同一個瀏覽器重開就還在。
+// 2. Chrome／Edge 可以再「存成檔案」：選一個 .json 檔，之後每次修改約 0.7 秒後自動寫進那個檔（瀏覽器會先寫暫存再換掉，不會寫一半）。
+// 3. 任何瀏覽器都能「匯出備份」下載 JSON、「匯入備份」載回來。
+const FS_OK = typeof window.showSaveFilePicker === 'function';
+const FILE_TYPES = [{ description: '關卡流程存檔（JSON）', accept: { 'application/json': ['.json'] } }];
+let fileHandle = null, fileOk = false, fileT = null, savedAt = 0;
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const validData = (x) => x && Array.isArray(x.chapters) && Array.isArray(x.acts);
+function unwrap(j) { if (j && j.app === 'level-flow-tool' && j.data) return j.data; return j; }
+function fixData(x) { // 舊檔或手改的檔缺欄位時補上，免得畫面壞掉
+  ['acts', 'chapters', 'elements', 'questions', 'removed', 'enemyLib', 'itemLib', 'castLib', 'sceneLib', 'playerFields'].forEach((k) => { if (!Array.isArray(x[k])) x[k] = []; });
+  x.chapters.forEach((c) => { c.segments = Array.isArray(c.segments) ? c.segments : []; c.newEls = Array.isArray(c.newEls) ? c.newEls : []; });
+  if (!x.screen) x.screen = { w: 1920, h: 1080, grid: 16 };
+  return x;
+}
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s && validData(s.data)) { D = fixData(s.data); savedAt = s.savedAt || 0; return; }
+  } catch (e) {}
+  D = fixData(clone(SAMPLE));
+}
+function setStatus(t, warn) { const el = $('#saved'); el.textContent = t; el.style.color = warn ? '#ffb070' : ''; }
+function showBanner(html) { const b = $('#banner'); if (!html) { b.style.display = 'none'; return; } b.innerHTML = html; b.style.display = 'block'; }
+const hms = () => new Date().toLocaleTimeString();
+function record() {
+  savedAt = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify({ savedAt, data: D })); return true; }
+  catch (e) { setStatus('⚠ 瀏覽器存不進去（' + e.name + '）：請馬上按「匯出備份」', true); return false; }
+}
+const fileText = () => JSON.stringify({ app: 'level-flow-tool', format: 1, savedAt: new Date(savedAt || Date.now()).toISOString(), data: D }, null, 2) + '\n';
+function idle() {
+  if (fileHandle && fileOk) setStatus('✓ 已自動存進「' + fileHandle.name + '」' + hms());
+  else setStatus('✓ 已存在這個瀏覽器 ' + hms() + (FS_OK ? '（建議按「存成檔案」，或定期匯出備份）' : '（記得定期按「匯出備份」）'));
+}
+async function writeFile() {
+  clearTimeout(fileT); fileT = null;
+  if (!fileHandle || !fileOk) return;
+  try { const w = await fileHandle.createWritable(); await w.write(fileText()); await w.close(); idle(); }
+  catch (e) { fileOk = false; setStatus('⚠ 沒存進檔案（' + (e.name || e) + '），修改先留在瀏覽器', true); askReconnect(); }
+}
+function save() {
+  const ok = record();
+  if (fileHandle && fileOk) { setStatus('存檔中…'); clearTimeout(fileT); fileT = setTimeout(writeFile, 700); }
+  else if (ok) idle();
+}
+// 記住連結的存檔檔案（存在瀏覽器的 IndexedDB；重開頁面要再按一次允許）
+function idb(mode, fn) { return new Promise((res) => { try { const r = indexedDB.open('level-flow-tool', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv');
+  r.onsuccess = () => { try { const tx = r.result.transaction('kv', mode), q = fn(tx.objectStore('kv')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => res(null); } catch (e) { res(null); } }; r.onerror = () => res(null); } catch (e) { res(null); } }); }
+const idbGet = (k) => idb('readonly', (st) => st.get(k)), idbSet = (k, v) => idb('readwrite', (st) => st.put(v, k)), idbDel = (k) => idb('readwrite', (st) => st.delete(k));
+async function linkFile(h) { fileHandle = h; fileOk = true; await idbSet('handle', h); }
+function askReconnect() {
+  if (!fileHandle) return;
+  showBanner(`上次的存檔檔案「${esc(fileHandle.name)}」需要你再允許一次，才能繼續自動存進去（瀏覽器的安全規定，每次重開都要按）。修改一直都有存在瀏覽器裡。<button id="rcOk">允許並繼續自動存檔</button><button id="rcNo">不用了，取消連結</button>`);
+  $('#rcOk').onclick = async () => {
+    let p = 'denied'; try { p = await fileHandle.requestPermission({ mode: 'readwrite' }); } catch (e) {}
+    if (p !== 'granted') { setStatus('⚠ 沒有拿到檔案權限，修改先留在瀏覽器', true); return; }
+    showBanner(''); fileOk = true;
+    // 檔案比瀏覽器裡的新（例如在別的瀏覽器改過）就問要用哪一份
+    try { const j = JSON.parse(await (await fileHandle.getFile()).text()), fd = unwrap(j), ft = Date.parse(j.savedAt || '') || 0;
+      if (validData(fd) && ft > savedAt + 1000 && JSON.stringify(fd) !== JSON.stringify(D) && await okq(`「${fileHandle.name}」比這個瀏覽器裡的內容新（${new Date(ft).toLocaleString()}）。\n要載入檔案裡的版本嗎？\n（選「取消」＝用瀏覽器裡的版本蓋掉檔案）`)) {
+        push(); D = fixData(fd); record(); render(); idle(); return; } } catch (e) {}
+    writeFile();
+  };
+  $('#rcNo').onclick = async () => { fileHandle = null; fileOk = false; await idbDel('handle'); showBanner(''); idle(); };
+}
+async function initSync() {
+  if (!FS_OK) { $('#bSaveAs').style.display = 'none'; $('#bOpen').style.display = 'none'; idle(); return; }
+  const h = await idbGet('handle');
+  if (h && typeof h.queryPermission === 'function') {
+    fileHandle = h; let p = 'prompt'; try { p = await h.queryPermission({ mode: 'readwrite' }); } catch (e) {}
+    if (p === 'granted') { fileOk = true; idle(); } else { idle(); askReconnect(); }
+  } else idle();
+}
+async function saveAs() {
+  let h; try { h = await window.showSaveFilePicker({ suggestedName: safeName(D.title || 'level-flow') + '.json', types: FILE_TYPES }); } catch (e) { return; }
+  await linkFile(h); showBanner(''); savedAt = savedAt || Date.now(); await writeFile();
+}
+async function openFile() {
+  let h; try { [h] = await window.showOpenFilePicker({ types: FILE_TYPES, multiple: false }); } catch (e) { return; }
+  let nd; try { nd = unwrap(JSON.parse(await (await h.getFile()).text())); } catch (e) { await tell('這個檔案打不開或不是 JSON：' + e.message); return; }
+  if (!validData(nd)) { await tell('這個檔案不是關卡流程的存檔（找不到 chapters／acts）。'); return; }
+  push(); D = fixData(nd); sel = null; document.body.classList.remove('drawer'); record(); render();
+  fileHandle = h; fileOk = false; await idbSet('handle', h);
+  let p = 'prompt'; try { p = await h.requestPermission({ mode: 'readwrite' }); } catch (e) {}
+  if (p === 'granted') { fileOk = true; showBanner(''); idle(); } else { setStatus('已開啟「' + h.name + '」', false); askReconnect(); }
+}
+const safeName = (s) => String(s).replace(/[\\/:*?"<>|\r\n]+/g, '_').trim().slice(0, 60) || 'level-flow';
+window.addEventListener('beforeunload', () => { if (fileT) writeFile(); });
+function push() { undo.push(JSON.stringify(D)); if (undo.length > 80) undo.shift(); }
+function change(fn, rerender = true) { push(); fn(); save(); if (rerender) render(); }
+
+const visible = () => D.chapters.filter((c) => view === 'S' || c.m);
+const qOf = (id) => D.questions.filter((q) => q.status !== 'done' && (q.chapters || []).includes(id));
+
+const pf = () => +D.playFactor || 1;
+const stdOf = (c) => (c.segments && c.segments.length) ? c.segments.reduce((a, s) => a + (parseFloat(s.time) || 0), 0) : (+c.min || 0);
+const f1 = (n) => (Math.round(n * 10) / 10).toString();
+function stats() {
+  const v = visible(), combat = v.filter((c) => c.kind === 'combat');
+  let a = 0; v.forEach((c) => { a += stdOf(c); });
+  $('#stChap').innerHTML = `<b>${v.length}</b> 章（戰鬥 ${combat.length}／劇情 ${v.length - combat.length}）`;
+  $('#stTime').innerHTML = `標準 <b>${f1(a)}</b> 分（${(a / 60).toFixed(1)} 時）→ 實玩 ×<input id="pf" type="number" step="0.05" min="1" value="${pf()}" style="width:58px;padding:1px 4px;display:inline-block" title="玩家實際時長係數"> ≈ <b>${Math.round(a * pf())}</b> 分（${(a * pf() / 60).toFixed(1)} 時）`;
+  $('#pf').onchange = (e) => change(() => D.playFactor = +e.target.value || 1);
+  const open = D.questions.filter((q) => q.status !== 'done').length;
+  $('#stQ').innerHTML = `❓ 待決 <b>${open}</b>／${D.questions.length}`;
+}
+
+function cardHTML(c) {
+  const qs = qOf(c.id).length, inten = c.kind === 'story' ? 0 : +c.intensity || 0;
+  const st = +c.story || 0;
+  const bars = (c.kind === 'story' ? '' : `<div class="bar" title="遊戲強度 ${inten}">${Array.from({ length: 10 }, (_, i) => `<i class="${i < inten ? 'f' : ''}"></i>`).join('')}</div>`) +
+    `<div class="bar sb" title="劇情強度 ${st}">${Array.from({ length: 10 }, (_, i) => `<i class="${i < st ? 'f' : ''}"></i>`).join('')}</div>`;
+  const std = stdOf(c), nseg = (c.segments || []).length;
+  const b = [];
+  if (c.greybox) b.push(`<span class="bd gb">★原型 ${esc(c.greybox)}</span>`);
+  if (c.bossType === 'boss') b.push(`<span class="bd boss">Boss</span>`);
+  if (c.bossType === 'mini') b.push(`<span class="bd mini">小 Boss</span>`);
+  if (c.beat) b.push(`<span class="bd" style="color:#e1d2ff;border-color:#6b55a8">◇ ${esc(c.beat)}</span>`);
+  if (c.tag) b.push(`<span class="bd">${esc(c.tag)}</span>`);
+  if (!c.m) b.push(`<span class="bd s" title="精簡版會砍掉">砍</span>`);
+  if (qs) b.push(`<span class="bd q">❓${qs}</span>`);
+  const els = (c.newEls || []).slice(0, 3).map((e) => `<div title="${esc(e)}">${esc(e)}</div>`).join('');
+  return `<div class="card ${c.kind === 'story' ? 'story' : ''} ${!c.m && view === 'M' ? 'cut' : ''} ${sel === c.id ? 'sel' : ''}" draggable="true" data-id="${c.id}">
+    <div class="code">${esc(c.code)}</div><div class="t">${esc(c.title)}</div><div class="p">${esc(c.place)}</div>
+    ${bars}<div class="meta"><span>${f1(std)} 分<span style="color:var(--faint)">→實玩 ${Math.round(std * pf())}</span></span><span>${c.kind === 'story' ? '劇情 ' + st : '遊 ' + inten + '／劇 ' + st}</span></div><div class="meta" style="margin-top:0"><span>${nseg ? nseg + ' 段' : '未分段'}</span></div>
+    <div class="badges">${b.join('')}</div>${c.kind === 'story' ? '' : `<div class="chips">${els}</div>`}
+    ${c.bossType !== 'none' && c.boss ? `<div class="p" style="margin-top:4px">Boss：${esc(c.boss)}</div>` : ''}</div>`;
+}
+
+function renderFlow() {
+  const f = $('#flow');
+  f.innerHTML = D.acts.map((a, ai) => {
+    const cs = D.chapters.filter((c) => c.act === a.id);
+    return `<section class="act ${cs.length ? '' : 'empty'}" data-act="${esc(a.id)}" style="--ac:${actColor(a.id)}"><div class="acthead"><span class="n" data-ae="${ai}" title="點一下改這一幕">${esc(a.name)}${a.sub ? '｜' + esc(a.sub) : ''}</span><span class="r" data-ae="${ai}" title="點一下改這一幕">${esc(a.region) || '（地區）'}</span></div>
+      <div class="lane" data-act="${esc(a.id)}">${cs.map(cardHTML).join('')}<button class="add" data-act="${esc(a.id)}">＋ 加章節</button></div></section>`;
+  }).join('') + '<button class="addact" id="addAct" title="在最後面加一幕">＋ 加一幕</button>';
+  f.querySelectorAll('[data-ae]').forEach((el) => el.onclick = () => editAct(+el.dataset.ae));
+  $('#addAct').onclick = () => change(() => { const n = D.acts.length + 1; D.acts.push({ id: 'A' + Date.now().toString(36), name: '第' + (n <= 10 ? '一二三四五六七八九十'[n - 1] : n) + '幕', sub: '', region: '' }); });
+  f.querySelectorAll('.card').forEach((el) => {
+    el.onclick = () => openDrawer(el.dataset.id);
+    el.ondragstart = (e) => { e.dataTransfer.setData('text/plain', el.dataset.id); e.dataTransfer.effectAllowed = 'move'; };
+    el.ondragover = (e) => { e.preventDefault(); el.classList.add('dragover'); };
+    el.ondragleave = () => el.classList.remove('dragover');
+    el.ondrop = (e) => { e.preventDefault(); el.classList.remove('dragover'); move(e.dataTransfer.getData('text/plain'), el.dataset.id, null); };
+  });
+  f.querySelectorAll('.add').forEach((el) => {
+    el.onclick = () => addChapter(el.dataset.act);
+    el.ondragover = (e) => { e.preventDefault(); };
+    el.ondrop = (e) => { e.preventDefault(); move(e.dataTransfer.getData('text/plain'), null, el.dataset.act); };
+  });
+}
+function move(id, beforeId, toAct) {
+  if (!id || id === beforeId) return;
+  change(() => {
+    const i = D.chapters.findIndex((c) => c.id === id); if (i < 0) return;
+    const [c] = D.chapters.splice(i, 1);
+    if (beforeId) { const j = D.chapters.findIndex((x) => x.id === beforeId); c.act = D.chapters[j].act; D.chapters.splice(j, 0, c); }
+    else { c.act = toAct; let j = -1; D.chapters.forEach((x, k) => { if (x.act === toAct) j = k; });
+      if (j < 0) { const order = D.acts.map((a) => a.id); j = D.chapters.findIndex((x) => order.indexOf(x.act) > order.indexOf(toAct)) - 1; if (j < -1) j = D.chapters.length - 1; }
+      D.chapters.splice(j + 1, 0, c); }
+  });
+}
+// 幕的顏色照順序輪流
+const ACT_COLORS = ['#3fb6a8', '#e0a43a', '#e2575a', '#5b9cf0', '#b48cff', '#6cc070'];
+const actColor = (id) => { const i = D.acts.findIndex((a) => a.id === id); return ACT_COLORS[(i < 0 ? 0 : i) % ACT_COLORS.length]; };
+const actLabel = (id) => { const a = D.acts.find((x) => x.id === id); return a ? a.name : id; };
+async function editAct(i) {
+  const a = D.acts[i]; if (!a) return;
+  const name = await ask('幕的名稱（例：第一幕）', a.name); if (name == null) return;
+  const sub = await ask('副標題（可留空，例：出發）', a.sub || ''); if (sub == null) return;
+  const region = await ask('地區／說明（可留空）', a.region || ''); if (region == null) return;
+  if (!name.trim() && !D.chapters.some((c) => c.act === a.id)) { if (await okq('名稱空白：要刪除「' + a.name + '」這一幕嗎？（這一幕沒有章節）')) change(() => D.acts.splice(i, 1)); return; }
+  if (!name.trim()) { await tell('這一幕還有章節，不能刪。先把章節拖到別幕或移除。'); return; }
+  change(() => { a.name = name.trim(); a.sub = sub.trim(); a.region = region.trim(); });
+}
+const blankSeg = () => ({ name: '', time: 1, w: 2, h: 1, intensity: '', story: '', newEl: '', foes: [], items: [], itemNote: '', waves: '', foeNote: '', mech: '', script: '', cp: '', outline: '', scene: '', castNote: '' });
+function addChapter(act) {
+  const id = 'N' + Date.now().toString(36);
+  change(() => {
+    let j = -1; D.chapters.forEach((x, k) => { if (x.act === act) j = k; });
+    if (j < 0) { const order = D.acts.map((x) => x.id), me = order.indexOf(act), nx = D.chapters.findIndex((x) => order.indexOf(x.act) > me); j = (nx < 0 ? D.chapters.length : nx) - 1; }
+    const code = 'CH.' + String(D.chapters.length + 1).padStart(2, '0');
+    D.chapters.splice(j + 1, 0, { id, act, code, title: '新章節', tag: '', place: '', kind: 'combat', m: true, bossType: 'none', boss: '', min: 10, max: 15, intensity: 5, story: 3, greybox: '', outline: '', newEls: [], notes: '', segments: [blankSeg()] });
+  });
+  openDrawer(id);
+}
+
+function renderChart() {
+  // 上下分層：上＝劇情（平滑曲線）、中＝遊戲（折線）、下＝時長條。兩條線不同層，點不會疊在一起。
+  const v = visible(), box = $('#chartBox');
+  const W = Math.max((box.clientWidth || 900) - 22, v.length * 46), pl = 70, pr = 16;
+  const col = (W - pl - pr) / v.length, x = (i) => pl + (i + 0.5) * col;
+  const TOP = 22, BEAT = 40;
+  const S0 = TOP + BEAT + 30, S1 = S0 + 170;          // 劇情層
+  const G0 = S1 + 44, G1 = G0 + 130;                   // 遊戲層
+  const T0 = G1 + 26, T1 = T0 + 34;                    // 時長層
+  const H = T1 + 40;
+  const yS = (n) => S1 - (+n || 0) / 10 * (S1 - S0), yG = (n) => G1 - (+n || 0) / 10 * (G1 - G0);
+  const actC = {}, actN = {}; D.acts.forEach((a) => { actC[a.id] = actColor(a.id); actN[a.id] = a.name; });
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;min-width:${v.length * 46}px" font-family="inherit">
+    <defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b48cff" stop-opacity=".35"/><stop offset="1" stop-color="#b48cff" stop-opacity=".02"/></linearGradient></defs>`;
+  // 幕帶
+  let i0 = 0;
+  for (let i = 1; i <= v.length; i++) {
+    if (i === v.length || v[i].act !== v[i0].act) {
+      const a = v[i0].act, x0 = pl + i0 * col, x1 = pl + i * col;
+      s += `<rect x="${x0}" y="${TOP}" width="${x1 - x0}" height="${T1 - TOP}" fill="${actC[a]}" opacity=".045"/><rect x="${x0}" y="${TOP}" width="${x1 - x0}" height="3" fill="${actC[a]}" opacity=".75"/>`;
+      s += `<text x="${x0 + 6}" y="${TOP + 15}" fill="${actC[a]}" font-size="12" font-weight="700">${actN[a] || a}</text>`;
+      if (i0 > 0) s += `<line x1="${x0}" x2="${x0}" y1="${TOP}" y2="${T1}" stroke="#3a4454" stroke-dasharray="3 3"/>`;
+      i0 = i;
+    }
+  }
+  // 層的底與格線、左側標題
+  const band = (y0, y1, title, color, sub) => {
+    let t = `<rect x="${pl}" y="${y0}" width="${W - pl - pr}" height="${y1 - y0}" fill="#0f1319" opacity=".55"/>`;
+    [0, 5, 10].forEach((n) => { const yy = y1 - n / 10 * (y1 - y0); t += `<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}" stroke="#262e3a"/><text x="${pl - 6}" y="${yy + 4}" fill="#5b6577" font-size="10" text-anchor="end">${n}</text>`; });
+    t += `<text x="8" y="${(y0 + y1) / 2 - 4}" fill="${color}" font-size="13" font-weight="700">${title}</text><text x="8" y="${(y0 + y1) / 2 + 12}" fill="#5b6577" font-size="10">${sub}</text>`;
+    return t;
+  };
+  s += band(S0, S1, '劇情', '#c9b2ff', '曲線・可拖') + band(G0, G1, '遊戲', '#b4bdcc', '折線・可拖');
+  // 劇情：曲線＋面積
+  const sp = v.map((c, i) => [x(i), yS(c.story)]), sd = smoothPath(sp);
+  s += `<path d="${sd}L${sp[sp.length - 1][0]},${S1}L${sp[0][0]},${S1}Z" fill="url(#sg)"/><path d="${sd}" fill="none" stroke="#b48cff" stroke-width="3" stroke-linecap="round"/>`;
+  // 結構節點（劇情層上方一排，用細線指到點）
+  // 節點標籤放兩排：會撞到前一個標籤就換到另一排
+  const rowEnd = [-1e9, -1e9];
+  v.forEach((c, i) => { if (!c.beat) return;
+    const w = c.beat.length * 11.5 + 8, L = x(i) - w / 2;
+    let r = L > rowEnd[0] ? 0 : (L > rowEnd[1] ? 1 : (rowEnd[0] <= rowEnd[1] ? 0 : 1));
+    rowEnd[r] = x(i) + w / 2;
+    const ty = TOP + 30 + r * 15;
+    s += `<line x1="${x(i)}" x2="${x(i)}" y1="${ty + 4}" y2="${yS(c.story) - 12}" stroke="#b48cff" stroke-opacity=".4" stroke-dasharray="2 3"/>`;
+    s += `<text x="${x(i)}" y="${ty}" fill="#e1d2ff" font-size="11" font-weight="600" text-anchor="middle">${esc(c.beat)}</text>`; });
+  // 遊戲：折線（劇情章斷開，畫一個「劇情章」標記）
+  let path = '', segs = [];
+  v.forEach((c, i) => { if (c.kind === 'story') { if (path) segs.push(path); path = ''; return; } path += (path ? 'L' : 'M') + x(i) + ',' + yG(c.intensity); });
+  if (path) segs.push(path);
+  segs.forEach((p) => s += `<path d="${p}" fill="none" stroke="#9aa4b6" stroke-width="2" stroke-linejoin="round"/>`);
+  // 點（數字寫在點裡）
+  v.forEach((c, i) => {
+    const ys = yS(c.story), sel1 = sel === c.id;
+    s += `<g class="dot" data-k="story" data-id="${c.id}" style="cursor:ns-resize"><title>${esc(c.code)} 劇情強度 ${c.story || 0}${c.beat ? '（' + esc(c.beat) + '）' : ''}</title>
+      <rect x="${x(i) - 8}" y="${ys - 8}" width="16" height="16" transform="rotate(45 ${x(i)} ${ys})" fill="#8f6ad8" stroke="${sel1 ? '#ffd166' : '#e1d2ff'}" stroke-width="${sel1 ? 2.5 : 1.2}"/>
+      <text x="${x(i)}" y="${ys + 4}" fill="#fff" font-size="11" font-weight="700" text-anchor="middle" pointer-events="none">${c.story || 0}</text></g>`;
+    if (c.kind === 'story') { s += `<text x="${x(i)}" y="${(G0 + G1) / 2 + 4}" fill="#5b6577" font-size="11" text-anchor="middle">劇情章</text>`; return; }
+    const yg = yG(c.intensity);
+    if (c.bossType === 'boss') s += `<text x="${x(i)}" y="${yg - 15}" fill="#ff8f8f" font-size="13" text-anchor="middle">★</text>`;
+    else if (c.bossType === 'mini') s += `<text x="${x(i)}" y="${yg - 15}" fill="#ffc46b" font-size="11" text-anchor="middle">◆</text>`;
+    s += `<g class="dot" data-k="intensity" data-id="${c.id}" style="cursor:ns-resize"><title>${esc(c.code)} 遊戲強度 ${c.intensity}</title>
+      <circle cx="${x(i)}" cy="${yg}" r="10" fill="${actC[c.act] || '#999'}" stroke="${c.greybox ? '#ffd166' : (sel1 ? '#ffd166' : '#12151b')}" stroke-width="${c.greybox || sel1 ? 3 : 2}"/>
+      <text x="${x(i)}" y="${yg + 4}" fill="#10141a" font-size="11" font-weight="700" text-anchor="middle" pointer-events="none">${c.intensity}</text></g>`;
+  });
+  // 時長層：標準（實心）＋實玩（虛線框），下面寫數字與章號
+  const maxT = Math.max(...v.map(stdOf), 1) * pf(), bw = Math.min(col * 0.5, 34);
+  s += `<text x="8" y="${T0 + 16}" fill="#8a94a6" font-size="12" font-weight="700">時長</text><text x="8" y="${T0 + 30}" fill="#5b6577" font-size="10">分・標準→實玩</text>`;
+  v.forEach((c, i) => { const t = stdOf(c), hs = t / maxT * (T1 - T0), hr = t * pf() / maxT * (T1 - T0);
+    s += `<rect x="${x(i) - bw / 2}" y="${T1 - hr}" width="${bw}" height="${hr}" fill="none" stroke="#3a4454" stroke-dasharray="2 2"/><rect x="${x(i) - bw / 2}" y="${T1 - hs}" width="${bw}" height="${hs}" fill="#2f3a4b"/>`;
+    s += `<text x="${x(i)}" y="${T1 + 13}" fill="#8a94a6" font-size="10" text-anchor="middle">${f1(t)}→${Math.round(t * pf())}</text>`;
+    s += `<text class="lab" data-id="${c.id}" x="${x(i)}" y="${T1 + 30}" fill="${sel === c.id ? '#ffd166' : '#c9d0dc'}" font-size="12" font-weight="600" text-anchor="middle" style="cursor:pointer">${esc(c.code.replace('CH.', ''))}</text>`; });
+  s += '</svg>';
+  box.innerHTML = `<div style="overflow-x:auto">${s}</div>
+    <div class="legend" style="margin-top:4px"><span style="color:#c9b2ff">◆ 劇情強度（上層，平滑曲線）</span><span style="color:#b4bdcc">● 遊戲強度（中層，折線；顏色＝幕）</span><span style="color:#ff8f8f">★ 關底 Boss</span><span style="color:#ffc46b">◆ 小 Boss</span><span>黃框＝原型（灰盒）章節</span><span>上下拖點可改值・點章號開編輯</span></div>`;
+  const svg = box.querySelector('svg');
+  box.querySelectorAll('.lab').forEach((t) => t.onclick = () => openDrawer(t.dataset.id));
+  box.querySelectorAll('g.dot').forEach((dot) => {
+    dot.onpointerdown = (e) => {
+      e.preventDefault(); const id = dot.dataset.id, k = dot.dataset.k, c = D.chapters.find((q) => q.id === id); push(); try { dot.setPointerCapture(e.pointerId); } catch (er) {}
+      const y0 = k === 'story' ? S0 : G0, y1 = k === 'story' ? S1 : G1, pt2 = svg.createSVGPoint();
+      dot.onpointermove = (ev) => { pt2.x = ev.clientX; pt2.y = ev.clientY; const p = pt2.matrixTransform(svg.getScreenCTM().inverse());
+        const n = Math.max(k === 'story' ? 0 : 1, Math.min(10, Math.round((y1 - p.y) / (y1 - y0) * 10)));
+        if (n !== c[k]) { c[k] = n; const ny = y1 - n / 10 * (y1 - y0), sh = dot.querySelector('rect,circle'), tx = dot.querySelector('text');
+          if (sh.tagName === 'circle') sh.setAttribute('cy', ny); else { sh.setAttribute('y', ny - 8); sh.setAttribute('transform', `rotate(45 ${+sh.getAttribute('x') + 8} ${ny})`); }
+          tx.setAttribute('y', ny + 4); tx.textContent = n; } };
+      dot.onpointerup = () => { dot.onpointermove = null; save(); render(); };
+    };
+  });
+}
+
+// 抽屜裡的小圖：本章各段，橫軸＝時間，遊戲強度折線＋劇情強度平滑曲線
+function segMini(c) {
+  const segs = c.segments || []; if (!segs.length) return '';
+  const W = 400, H = 150, pl = 22, pr = 8, pt = 12, pb = 26, tot = stdOf(c) || 1;
+  const y = (n) => pt + (10 - (+n || 0)) * ((H - pt - pb) / 10);
+  let acc = 0; const xs = segs.map((s) => { const t = parseFloat(s.time) || 0, mid = acc + t / 2; acc += t; return pl + mid / tot * (W - pl - pr); });
+  let acc2 = 0, s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;max-width:100%">`;
+  for (let n = 0; n <= 10; n += 5) s += `<line x1="${pl}" x2="${W - pr}" y1="${y(n)}" y2="${y(n)}" stroke="#262e3a"/><text x="${pl - 5}" y="${y(n) + 3}" fill="#5b6577" font-size="9" text-anchor="end">${n}</text>`;
+  segs.forEach((sg, i) => { const t = parseFloat(sg.time) || 0, x0 = pl + acc2 / tot * (W - pl - pr), w = t / tot * (W - pl - pr); acc2 += t;
+    s += `<rect x="${x0}" y="${H - pb + 4}" width="${Math.max(1, w - 1)}" height="8" fill="${heat(sg.intensity)}"/>${cpAt(sg.cp).map((e) => { const xx = e ? x0 + w : x0; return `<line x1="${xx}" x2="${xx}" y1="${pt}" y2="${H - pb + 12}" stroke="#6cc070" stroke-opacity=".35"${e ? ' stroke-dasharray="3 2"' : ''}/>`; }).join('')}${sg.storyNode ? `<text x="${x0 + w / 2}" y="${pt + 8}" fill="#f2c46d" font-size="10" text-anchor="middle">★</text>` : ''}<text x="${x0 + w / 2}" y="${H - 4}" fill="#8a94a6" font-size="9" text-anchor="middle">${i + 1}</text>`; });
+  // 段落強度可以留空：空白的段不畫點，線只連有填的段
+  const has = (v) => v !== '' && v != null;
+  const sp = segs.map((sg, i) => has(sg.story) ? [xs[i], y(sg.story)] : null).filter(Boolean);
+  if (sp.length > 1) { const sd = smoothPath(sp); s += `<path d="${sd}L${sp[sp.length - 1][0]},${y(0)}L${sp[0][0]},${y(0)}Z" fill="#b48cff" fill-opacity=".14"/><path d="${sd}" fill="none" stroke="#b48cff" stroke-width="2.5"/>`; }
+  const gp = segs.map((sg, i) => has(sg.intensity) ? xs[i] + ',' + y(sg.intensity) : null).filter(Boolean);
+  if (gp.length > 1) s += `<path d="M${gp.join('L')}" fill="none" stroke="#9aa4b6" stroke-width="1.5"/>`;
+  segs.forEach((sg, i) => { const tt = `<title>${i + 1}. ${esc(sg.name)}｜遊戲 ${has(sg.intensity) ? sg.intensity : '—'}／劇情 ${has(sg.story) ? sg.story : '—'}</title>`;
+    if (has(sg.intensity)) s += `<circle cx="${xs[i]}" cy="${y(sg.intensity)}" r="2.5" fill="#9aa4b6">${tt}</circle>`;
+    if (has(sg.story)) s += `<rect x="${xs[i] - 3}" y="${y(sg.story) - 3}" width="6" height="6" transform="rotate(45 ${xs[i]} ${y(sg.story)})" fill="#b48cff">${tt}</rect>`; });
+  return s + '</svg><div class="hint" style="margin:2px 0 0">紫＝劇情（曲線）、灰＝遊戲（折線）、底下色條＝各段時長與遊戲強度、綠線＝重生點、金色 ★＝劇情節點</div>';
+}
+
+// 分段藍圖：每章一列，方塊寬＝時長，顏色＝遊戲強度，上緣紫條＝劇情強度
+function heat(n) { if (n === '' || n == null) return '#2a313d'; n = +n || 0; const t = n / 10; return `hsl(${200 - t * 200},${35 + t * 40}%,${18 + t * 26}%)`; }
+function renderBlue() {
+  const v = visible(), maxT = Math.max(...v.map(stdOf), 1);
+  $('#blueBox').innerHTML = v.map((c) => {
+    const segs = c.segments || [], t = stdOf(c);
+    const blocks = segs.length ? segs.map((s, i) => {
+      const w = (parseFloat(s.time) || 0) / maxT * 100;
+      const tip = `${i + 1}. ${s.name}｜${s.time} 分｜遊戲 ${s.intensity === '' || s.intensity == null ? '—' : s.intensity}／劇情 ${s.story === '' || s.story == null ? '—' : s.story}\n新要素：${s.newEl || '—'}\n尺寸：${s.w || '—'} 寬 × ${s.h || '—'} 高\n敵人：${window.levelFlowFoe.text(D, s)}\n拾取：${EL.items(s, D) || '—'}\n機關／演出：${s.mech || '—'}\n大綱：${s.outline || '—'}`;
+      return `<div class="blk" data-id="${c.id}" title="${esc(tip)}" style="width:${w}%;background:${heat(s.intensity)}">
+        <i class="sbar" style="width:${(+s.story || 0) * 10}%"></i>${s.storyNode ? '<b class="sn">★</b>' : ''}${cpAt(s.cp).length ? `<b class="cp">${cpAt(s.cp).includes(true) && !cpAt(s.cp).includes(false) ? '✓尾' : cpAt(s.cp).length > 1 ? '✓✓' : '✓'}</b>` : ''}<span>${esc(s.name)}</span></div>`;
+    }).join('') : `<div class="blk empty" data-id="${c.id}" style="width:${t / maxT * 100}%">未分段</div>`;
+    return `<div class="brow ${!c.m && view === 'M' ? 'cut' : ''}"><div class="blab" data-id="${c.id}"><b>${esc(c.code)}</b> ${esc(c.title)}<br><span>${f1(t)} 分→${Math.round(t * pf())}｜${segs.length} 段｜${window.levelFlowFoe.size(c).w}×${window.levelFlowFoe.size(c).h} 畫面</span></div><div class="btrack">${blocks}</div></div>`;
+  }).join('');
+  $('#blueBox').querySelectorAll('[data-id]').forEach((el) => el.onclick = () => openDrawer(el.dataset.id));
+}
+
+function renderMatrix() {
+  const cols = D.chapters.filter((c) => c.kind === 'combat');
+  let h = `<table><tr><th>要素</th><th>類別</th>${cols.map((c) => `<th class="${!c.m && view === 'M' ? 'cut' : ''}" title="${esc(c.title)}">${esc(c.code.replace('CH.', ''))}</th>`).join('')}</tr>`;
+  D.elements.forEach((e, ri) => {
+    h += `<tr><td class="n"><span class="en" data-r="${ri}" style="cursor:text">${esc(e.name)}</span><span class="x" data-r="${ri}" title="刪除這列">✕</span></td><td><span class="ek" data-r="${ri}" style="cursor:text;color:var(--dim)">${esc(e.kind)}</span></td>` +
+      cols.map((c) => { const v = (e.cells || {})[c.id] || ''; return `<td class="c ${stageClass(v)} ${!c.m && view === 'M' ? 'cut' : ''}" data-r="${ri}" data-c="${c.id}">${esc(v)}</td>`; }).join('') + '</tr>';
+  });
+  h += '</table>';
+  $('#mxBox').innerHTML = h;
+  $('#mxBox').querySelectorAll('td.c').forEach((td) => td.onclick = (ev) => change(() => {
+    const e = D.elements[+td.dataset.r]; e.cells = e.cells || {}; const cur = e.cells[td.dataset.c] || '';
+    let k = CYCLE.indexOf(cur); k = (k + (ev.shiftKey ? CYCLE.length - 1 : 1)) % CYCLE.length;
+    if (CYCLE[k]) e.cells[td.dataset.c] = CYCLE[k]; else delete e.cells[td.dataset.c];
+  }));
+  $('#mxBox').querySelectorAll('.en,.ek').forEach((sp) => sp.onclick = async () => {
+    const e = D.elements[+sp.dataset.r], f = sp.classList.contains('en') ? 'name' : 'kind';
+    const nv = await ask(f === 'name' ? '要素名稱' : '類別（敵人／危險物／地形／系統…）', e[f]); if (nv != null && nv.trim()) change(() => e[f] = nv.trim());
+  });
+  $('#mxBox').querySelectorAll('.x').forEach((sp) => sp.onclick = async () => { const e = D.elements[+sp.dataset.r]; if (await okq('刪除「' + e.name + '」這列？（可用「上一步」還原）')) change(() => D.elements.splice(+sp.dataset.r, 1)); });
+}
+
+function chapLabel(id) { const c = D.chapters.find((k) => k.id === id); return c ? c.code : id; }
+function renderQs() {
+  $('#qBox').innerHTML = D.questions.map((q, i) => `<div class="qi ${q.status === 'done' ? 'done' : ''}">
+    <div class="qid">❓${esc(q.id)}</div>
+    <div><div class="row">${(q.chapters || []).map((id) => `<span class="bd q" data-open="${id}">${esc(chapLabel(id))}</span>`).join('')}
+      <span class="spacer"></span><label class="chk"><input type="checkbox" data-done="${i}" ${q.status === 'done' ? 'checked' : ''}>已決</label></div>
+      <textarea data-qt="${i}" rows="2" style="margin-top:4px">${esc(q.text)}</textarea>
+      <textarea data-qa="${i}" rows="1" placeholder="回答／決定…" style="margin-top:4px">${esc(q.answer)}</textarea>
+      <div class="row" style="margin-top:4px"><input data-qc="${i}" value="${esc((q.chapters || []).map(chapLabel).join(', '))}" placeholder="相關章節，例如 CH.05, CH.07" style="flex:1"><button data-qdel="${i}" class="danger">刪除</button></div></div></div>`).join('');
+  const qb = $('#qBox');
+  qb.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => openDrawer(b.dataset.open));
+  qb.querySelectorAll('[data-done]').forEach((b) => b.onchange = () => change(() => D.questions[+b.dataset.done].status = b.checked ? 'done' : 'open'));
+  qb.querySelectorAll('[data-qt]').forEach((t) => t.onchange = () => change(() => D.questions[+t.dataset.qt].text = t.value, false));
+  qb.querySelectorAll('[data-qa]').forEach((t) => t.onchange = () => change(() => D.questions[+t.dataset.qa].answer = t.value, false));
+  qb.querySelectorAll('[data-qc]').forEach((t) => t.onchange = () => change(() => {
+    D.questions[+t.dataset.qc].chapters = t.value.split(/[,，、\s]+/).filter(Boolean).map((s) => { const c = D.chapters.find((k) => k.code.replace(/\s/g, '') === s || k.code.replace('CH.', '') === s.replace(/^CH\.?/i, '') || k.id === s); return c ? c.id : s; });
+  }));
+  qb.querySelectorAll('[data-qdel]').forEach((b) => b.onclick = async () => { if (await okq('刪除這個問題？')) change(() => D.questions.splice(+b.dataset.qdel, 1)); });
+}
+
+function renderRemoved() {
+  const r = D.removed || [];
+  $('#rmBox').innerHTML = r.length ? '移除區：' + r.map((c, i) => `${esc(c.code)} ${esc(c.title)}<button data-rs="${i}">還原</button>`).join('　') : '';
+  $('#rmBox').querySelectorAll('[data-rs]').forEach((b) => b.onclick = () => change(() => { const [c] = D.removed.splice(+b.dataset.rs, 1); const at = Math.min(c._idx == null ? D.chapters.length : c._idx, D.chapters.length); delete c._idx; D.chapters.splice(at, 0, c); }));
+}
+
+// 段編輯器的下拉選項
+const range = (a, b, st) => { const r = []; for (let x = a; x <= b + 1e-9; x += st) r.push(String(Math.round(x * 10) / 10)); return r; };
+const OPT = {
+  time: range(0.5, 8, 0.5), intensity: range(1, 10, 1), story: range(0, 10, 1),
+  w: range(0.5, 12, 0.5), h: ['1', '1.5', '2', '2.5', '3', '4', '5'],
+  // 重生點（手動規劃，通常幾段才給一個）：開頭＝進這段時；尾部＝清完這段、進下一張圖前
+  cp: ['✓ 開頭', '✓ 開頭＋段中', '✓ 尾部', '✓ 開頭＋尾部', '✓ Boss 前', '✓ Boss 階段間'],
+  waves: ['', '分兩波', '分 3 波', '分波']
+};
+const EL = window.levelFlowPlayer;
+// 玩家狀態的單一欄位控制項：章節編輯視窗和「玩家狀態與拾取」表格共用
+function playerCtl(c, k) {
+  const i = D.chapters.indexOf(c), e = c.player || {}, v = e[k] == null ? '' : String(e[k]);
+  const f = EL.fields(D).find((x) => x.key === k) || {}, prev = i ? EL.of(D, D.chapters[i - 1]).st[k] : (f.def || ''), word = i ? '沿用' : '預設';
+  const base = EL.opts(f), opts = base.includes(v) || v === '' ? base : [v, ...base];
+  return `<select data-ec="${c.id}" data-el="${esc(k)}"><option value="">${word}：${esc(EL.show(D, k, prev))}</option>${opts.map((o) => `<option value="${esc(o)}" ${o === v ? 'selected' : ''}>${esc(EL.show(D, k, o))}</option>`).join('')}<option value="__custom">其他…</option></select>`;
+}
+function bindPlayer(root, after) {
+  root.querySelectorAll('[data-el]').forEach((el) => el.onchange = async () => {
+    const c = D.chapters.find((x) => x.id === el.dataset.ec); if (!c) return; const k = el.dataset.el; let v = el.value.trim();
+    if (v === '__custom') { v = await ask('輸入' + ((EL.fields(D).find((x) => x.key === k) || {}).name || '備註')); if (v == null || !v.trim()) return after(); v = v.trim(); }
+    change(() => { c.player = c.player || {}; c.player[k] = v; }); after();
+  });
+}
+function playerHTML(c) {
+  const first = D.chapters.indexOf(c) === 0, e = c.player || {}, F = EL.fields(D);
+  return `<div class="ely"><div class="eh">玩家開場狀態<span>空白＝${first ? '預設' : '沿用上一章'}；欄位在「玩家狀態與拾取」分頁設定</span></div>
+    ${F.length ? `<div class="eg">${F.map((f) => `<label>${esc(f.name)}${playerCtl(c, f.key)}</label>`).join('')}</div>` : '<div class="hint" style="margin:0">還沒有狀態欄位。</div>'}
+    <label style="margin-top:6px">狀態備註<input data-ec="${c.id}" data-el="note" value="${esc(e.note || '')}" placeholder="例：這章拿到二段跳"></label></div>`;
+}
+function renderPlayer() {
+  const v = visible().filter((c) => c.kind !== 'story'), F = EL.fields(D);
+  $('#elyBox').innerHTML = `<table class="ely-t"><tr><th>章</th>${F.map((f) => `<th>${esc(f.name)}</th>`).join('')}<th>本章拾取</th><th>備註</th></tr>` +
+    v.map((c) => { const r = EL.of(D, c); return `<tr><td class="chn" data-id="${c.id}" title="打開這章"><b>${esc(c.code)}</b> ${esc(c.title)}</td>${F.map((f) => `<td class="${r.own[f.key] ? 'own' : 'inh'}">${playerCtl(c, f.key)}</td>`).join('')}<td class="chn" data-id="${c.id}" title="拾取在各段的「重生點／拾取」框裡改，點這裡打開這章">${esc(EL.chItems(c, D)) || '<span style="color:#6b7587">—（點開來在各段加）</span>'}</td><td><input data-ec="${c.id}" data-el="note" value="${esc(r.note)}" placeholder="—"></td></tr>`; }).join('') + '</table>';
+  $('#elyBox').querySelectorAll('.chn').forEach((td) => td.onclick = () => openDrawer(td.dataset.id));
+  bindPlayer($('#elyBox'), () => { renderPlayer(); if (sel && document.body.classList.contains('drawer')) { const st = $('#drawer .db').scrollTop; openDrawer(sel); $('#drawer .db').scrollTop = st; } });
+  renderPlayerFields();
+}
+// 狀態欄位設定（名稱、預設值、選項、單位）
+function renderPlayerFields() {
+  const F = EL.fields(D), box = $('#pfBox');
+  box.innerHTML = '<tr><th style="width:160px">欄位名稱</th><th style="width:130px">預設值（第一章）</th><th>選項（逗號分開）</th><th style="width:90px">單位</th><th style="width:110px"></th></tr>' + F.map((f, k) =>
+    `<tr><td><input data-pf="${k}" data-k="name" value="${esc(f.name)}"></td><td><input data-pf="${k}" data-k="def" value="${esc(f.def || '')}"></td><td><input data-pf="${k}" data-k="opts" value="${esc(f.opts || '')}" placeholder="例：1, 2, 3"></td><td><input data-pf="${k}" data-k="unit" value="${esc(f.unit || '')}" placeholder="例： 格"></td><td class="act">${k ? `<button data-pfu="${k}" title="上移">↑</button> ` : ''}<button data-pfd="${k}" class="danger" title="刪除這個欄位（各章填的值也會一起清掉）">✕</button></td></tr>`).join('');
+  box.querySelectorAll('[data-pf]').forEach((el) => el.onchange = () => { const f = D.playerFields[+el.dataset.pf], k = el.dataset.k; let v = el.value; if (k === 'name') { v = v.trim(); if (!v) return renderPlayer(); } change(() => { f[k] = v; }); libSync(); });
+  box.querySelectorAll('[data-pfu]').forEach((b) => b.onclick = () => { const k = +b.dataset.pfu; change(() => { const L = D.playerFields; [L[k - 1], L[k]] = [L[k], L[k - 1]]; }); libSync(); });
+  box.querySelectorAll('[data-pfd]').forEach((b) => b.onclick = async () => { const k = +b.dataset.pfd, f = D.playerFields[k]; if (!await okq('刪除「' + f.name + '」這個欄位？各章填的值也會一起清掉（可用「上一步」還原）。')) return;
+    change(() => { D.playerFields.splice(k, 1); D.chapters.forEach((c) => { if (c.player) delete c.player[f.key]; }); }); libSync(); });
+}
+const ITEM_UNITS = ['個', '匣', '片', '支', '發', '枚', '份', ''];
+function itemLibEdit(fn) { change(() => { if (!Array.isArray(D.itemLib)) D.itemLib = []; fn(D.itemLib); }); }
+function renderItems() {
+  const used = {}; D.chapters.forEach((c) => (c.segments || []).forEach((s) => (s.items || []).forEach((x) => { used[x.k] = (used[x.k] || 0) + 1; })));
+  const list = EL.itemsOf(D), groups = [...new Set(list.map((x) => x.group).filter(Boolean))];
+  $('#itemBox').innerHTML = '<tr><th style="width:120px">編號</th><th>道具</th><th style="width:150px">類別</th><th style="width:70px">單位</th><th>說明</th><th style="width:80px">用了幾段</th><th style="width:120px"></th></tr>' + list.map((x, k) =>
+    `<tr><td><input data-it="${k}" data-k="code" value="${esc(x.code || '')}" placeholder="ITM.…"></td><td><input data-it="${k}" data-k="name" value="${esc(x.name)}"></td><td><input data-it="${k}" data-k="group" value="${esc(x.group || '')}" list="itemGroups"></td><td><select data-it="${k}" data-k="unit">${(ITEM_UNITS.includes(x.unit || '') ? ITEM_UNITS : [x.unit, ...ITEM_UNITS]).map((u) => `<option value="${esc(u)}" ${u === (x.unit || '') ? 'selected' : ''}>${esc(u) || '不計數'}</option>`).join('')}</select></td><td><input data-it="${k}" data-k="note" value="${esc(x.note || '')}" placeholder="—"></td><td class="u">${used[x.name] ? used[x.name] + ' 段' : '—'}</td><td class="act">${k ? `<button data-iu="${k}" title="上移">↑</button> ` : ''}<button data-ic="${k}" title="複製成新的一列">複製</button>${used[x.name] ? '' : ` <button data-id2="${k}" class="danger" title="沒用到才能刪">✕</button>`}</td></tr>`).join('') +
+    `<datalist id="itemGroups">${groups.map((g) => `<option value="${esc(g)}">`).join('')}</datalist>`;
+  const box = $('#itemBox'), sync = () => { renderItems(); renderPlayer(); libSync(); };
+  box.querySelectorAll('[data-it]').forEach((el) => el.onchange = async () => { const k = +el.dataset.it, f = el.dataset.k, v = el.value.trim();
+    if (f === 'name') { const old = EL.itemsOf(D)[k].name; if (!v) return renderItems(); if (v !== old && EL.itemsOf(D).some((y) => y.name === v)) { await tell('已經有叫「' + v + '」的道具'); return renderItems(); }
+      itemLibEdit((L) => { L[k].name = v; D.chapters.forEach((c) => (c.segments || []).forEach((s) => (s.items || []).forEach((x) => { if (x.k === old) x.k = v; }))); }); }
+    else itemLibEdit((L) => { L[k][f] = v; });
+    sync(); });
+  box.querySelectorAll('[data-iu]').forEach((b) => b.onclick = () => { const k = +b.dataset.iu; itemLibEdit((L) => { [L[k - 1], L[k]] = [L[k], L[k - 1]]; }); sync(); });
+  box.querySelectorAll('[data-ic]').forEach((b) => b.onclick = () => { const k = +b.dataset.ic; itemLibEdit((L) => { let n = L[k].name + '（副本）'; while (L.some((y) => y.name === n)) n += '＋'; L.splice(k + 1, 0, { ...L[k], name: n, code: '' }); }); sync(); });
+  box.querySelectorAll('[data-id2]').forEach((b) => b.onclick = async () => { const k = +b.dataset.id2; if (!await okq('刪除「' + EL.itemsOf(D)[k].name + '」？')) return; itemLibEdit((L) => { L.splice(k, 1); }); sync(); });
+}
+function castLibEdit(fn) { change(() => { if (!Array.isArray(D.castLib)) D.castLib = []; fn(D.castLib); }); }
+function renderCast() {
+  const used = {}; D.chapters.forEach((c) => (c.segments || []).forEach((s) => EL.segCast(s, D).forEach((n) => { used[n] = (used[n] || 0) + 1; })));
+  const list = EL.castsOf(D), groups = [...new Set(list.map((x) => x.group).filter(Boolean))];
+  $('#castBox').innerHTML = '<tr><th style="width:120px">編號</th><th style="width:170px">角色</th><th style="width:150px">類別</th><th style="width:70px">預設出場</th><th>說明</th><th style="width:80px">出場幾段</th><th style="width:120px"></th></tr>' + list.map((x, k) => {
+    const n = (D.chapters || []).reduce((a, c) => a + (c.segments || []).filter((s) => Array.isArray(s.cast) && s.cast.includes(x.name)).length, 0);
+    return `<tr><td><input data-ct="${k}" data-k="code" value="${esc(x.code || '')}" placeholder="NPC.…"></td><td><input data-ct="${k}" data-k="name" value="${esc(x.name)}"></td><td><input data-ct="${k}" data-k="group" value="${esc(x.group || '')}" list="castGroups"></td><td style="text-align:center"><input type="checkbox" data-ct="${k}" data-k="def" ${x.def ? 'checked' : ''} style="width:auto"></td><td><input data-ct="${k}" data-k="note" value="${esc(x.note || '')}" placeholder="—"></td><td class="u">${used[x.name] ? used[x.name] + ' 段' : '—'}</td><td class="act">${k ? `<button data-cu="${k}" title="上移">↑</button> ` : ''}<button data-cc="${k}" title="複製成新的一列">複製</button>${n || x.def ? '' : ` <button data-cd="${k}" class="danger" title="沒有段落用到才能刪">✕</button>`}</td></tr>`; }).join('') +
+    `<datalist id="castGroups">${groups.map((g) => `<option value="${esc(g)}">`).join('')}</datalist>`;
+  const box = $('#castBox'), sync = () => { renderCast(); libSync(); };
+  box.querySelectorAll('[data-ct]').forEach((el) => el.onchange = async () => { const k = +el.dataset.ct, f = el.dataset.k, v = f === 'def' ? el.checked : el.value.trim();
+    if (f === 'name') { const old = EL.castsOf(D)[k].name; if (!v) return renderCast(); if (v !== old && EL.castsOf(D).some((y) => y.name === v)) { await tell('已經有叫「' + v + '」的角色'); return renderCast(); }
+      castLibEdit((L) => { L[k].name = v; D.chapters.forEach((c) => (c.segments || []).forEach((s) => { if (Array.isArray(s.cast)) s.cast = s.cast.map((n) => n === old ? v : n); })); }); }
+    else castLibEdit((L) => { L[k][f] = v; });
+    sync(); });
+  box.querySelectorAll('[data-cu]').forEach((b) => b.onclick = () => { const k = +b.dataset.cu; castLibEdit((L) => { [L[k - 1], L[k]] = [L[k], L[k - 1]]; }); sync(); });
+  box.querySelectorAll('[data-cc]').forEach((b) => b.onclick = () => { const k = +b.dataset.cc; castLibEdit((L) => { let n = L[k].name + '（副本）'; while (L.some((y) => y.name === n)) n += '＋'; L.splice(k + 1, 0, { ...L[k], name: n, code: '', def: false }); }); sync(); });
+  box.querySelectorAll('[data-cd]').forEach((b) => b.onclick = async () => { const k = +b.dataset.cd; if (!await okq('刪除「' + EL.castsOf(D)[k].name + '」？')) return; castLibEdit((L) => { L.splice(k, 1); }); sync(); });
+}
+function sceneLibEdit(fn) { change(() => { if (!Array.isArray(D.sceneLib)) D.sceneLib = []; fn(D.sceneLib); }); }
+function sceneSelect(i, v, inh) {
+  const list = EL.scenesOf(D), g = {}; list.forEach((x) => (g[x.group || '自訂'] = g[x.group || '自訂'] || []).push(x));
+  const extra = v && !list.some((x) => x.name === v) ? `<option value="${esc(v)}" selected>${esc(v)}（不在場景庫）</option>` : '';
+  return `<select data-scn="${i}"><option value="">${inh ? '同上：' + esc(inh) : '—（空白＝同上一段）'}</option>${extra}${Object.keys(g).map((k) => `<optgroup label="${esc(k)}">${g[k].map((x) => `<option value="${esc(x.name)}" ${x.name === v ? 'selected' : ''}>${esc(x.name)}${x.ch ? '　' + (/^\d/.test(x.ch) ? 'CH.' : '') + esc(x.ch) : ''}</option>`).join('')}</optgroup>`).join('')}<optgroup label="──────"><option value="__new">＋ 新場景（加進場景庫）…</option></optgroup></select>`;
+}
+function renderScenes() {
+  const used = {}; D.chapters.forEach((c) => (c.segments || []).forEach((s, i) => { const v = EL.sceneOf(c, i); if (v) used[v] = (used[v] || 0) + 1; }));
+  const own = {}; D.chapters.forEach((c) => (c.segments || []).forEach((s) => { if (s.scene) own[s.scene] = 1; }));
+  const list = EL.scenesOf(D), groups = [...new Set(list.map((x) => x.group).filter(Boolean))];
+  $('#sceneBox').innerHTML = '<tr><th style="width:200px">場景</th><th style="width:110px">地區</th><th style="width:90px">預計章節</th><th>說明</th><th style="width:80px">實際用到</th><th style="width:120px"></th></tr>' + list.map((x, k) =>
+    `<tr><td><input data-sc="${k}" data-k="name" value="${esc(x.name)}"></td><td><input data-sc="${k}" data-k="group" value="${esc(x.group || '')}" list="sceneGroups"></td><td><input data-sc="${k}" data-k="ch" value="${esc(x.ch || '')}" placeholder="例：01、13～15"></td><td><input data-sc="${k}" data-k="note" value="${esc(x.note || '')}" placeholder="—"></td><td class="u">${used[x.name] ? used[x.name] + ' 段' : '—'}</td><td class="act">${k ? `<button data-su="${k}" title="上移">↑</button> ` : ''}<button data-sp="${k}" title="複製成新的一列">複製</button>${own[x.name] ? '' : ` <button data-sd="${k}" class="danger" title="沒有段落用到才能刪">✕</button>`}</td></tr>`).join('') +
+    `<datalist id="sceneGroups">${groups.map((g) => `<option value="${esc(g)}">`).join('')}</datalist>`;
+  const box = $('#sceneBox'), sync = () => { renderScenes(); libSync(); };
+  box.querySelectorAll('[data-sc]').forEach((el) => el.onchange = async () => { const k = +el.dataset.sc, f = el.dataset.k, v = el.value.trim();
+    if (f === 'name') { const old = EL.scenesOf(D)[k].name; if (!v) return renderScenes(); if (v !== old && EL.scenesOf(D).some((y) => y.name === v)) { await tell('已經有叫「' + v + '」的場景'); return renderScenes(); }
+      sceneLibEdit((L) => { L[k].name = v; D.chapters.forEach((c) => (c.segments || []).forEach((s) => { if (s.scene === old) s.scene = v; })); }); }
+    else sceneLibEdit((L) => { L[k][f] = v; });
+    sync(); });
+  box.querySelectorAll('[data-su]').forEach((b) => b.onclick = () => { const k = +b.dataset.su; sceneLibEdit((L) => { [L[k - 1], L[k]] = [L[k], L[k - 1]]; }); sync(); });
+  box.querySelectorAll('[data-sp]').forEach((b) => b.onclick = () => { const k = +b.dataset.sp; sceneLibEdit((L) => { let n = L[k].name + '（副本）'; while (L.some((y) => y.name === n)) n += '＋'; L.splice(k + 1, 0, { ...L[k], name: n }); }); sync(); });
+  box.querySelectorAll('[data-sd]').forEach((b) => b.onclick = async () => { const k = +b.dataset.sd; if (!await okq('刪除「' + EL.scenesOf(D)[k].name + '」？')) return; sceneLibEdit((L) => { L.splice(k, 1); }); sync(); });
+}
+function castSelect(i) {
+  const g = {}; EL.castsOf(D).forEach((x) => (g[x.group || '自訂'] = g[x.group || '自訂'] || []).push(x));
+  return `<select data-ca="${i}"><option value="">＋ 加角色…</option>${Object.keys(g).map((k) => `<optgroup label="${esc(k)}">${g[k].map((x) => `<option value="${esc(x.name)}">${esc(x.name)}${x.code ? '　' + esc(x.code) : ''}</option>`).join('')}</optgroup>`).join('')}<optgroup label="──────"><option value="__new">＋ 新角色（加進 Cast 庫）…</option></optgroup></select>`;
+}
+function itemSelect(i) {
+  const g = {}; EL.itemsOf(D).forEach((x) => (g[x.group || '自訂'] = g[x.group || '自訂'] || []).push(x));
+  return `<select data-ia="${i}"><option value="">＋ 加拾取…</option>${Object.keys(g).map((k) => `<optgroup label="${esc(k)}">${g[k].map((x) => `<option value="${esc(x.name)}">${esc(x.name)}${x.code ? '　' + esc(x.code) : ''}</option>`).join('')}</optgroup>`).join('')}<optgroup label="──────"><option value="__new">＋ 自訂道具（加進清單）…</option></optgroup></select>`;
+}
+function itemChip(x, i, j) {
+  const it = EL.itemOf(D, x.k), u = it ? it.unit : '';
+  const num = u ? `<input type="number" min="1" class="inum" data-in="${i}:${j}" value="${x.n}" title="數量（${u}）"><em>${u}</em>` : `<button data-im="${i}:${j}" title="少一個">−</button><b>${x.n}</b><button data-ip="${i}:${j}" title="多一個">＋</button>`;
+  return `<span class="chip it" title="${esc(it && it.code ? it.code : '自訂')}">${esc(x.k)}${num}<button data-ix="${i}:${j}" title="移除">✕</button></span>`;
+}
+const CP_LABEL = { '✓ 開頭': '✓ 開頭（進這段時）', '✓ 開頭＋段中': '✓ 開頭＋段中', '✓ 尾部': '✓ 尾部（清完、進下一張圖前）', '✓ 開頭＋尾部': '✓ 開頭＋尾部', '✓ Boss 前': '✓ Boss 前', '✓ Boss 階段間': '✓ Boss 階段間' };
+// 回傳這段的重生點位置：false＝段頭、true＝段尾（畫線、方塊標記用）
+const cpAt = (v) => { v = v || ''; if (!/✓/.test(v)) return []; const r = []; if (!/尾部/.test(v) || /開頭/.test(v)) r.push(false); if (/尾部/.test(v)) r.push(true); return r; };
+function pick(i, k, v, opts, blank = '—', fmt = (o) => o) {
+  v = v == null ? '' : String(v); const list = opts.includes(v) || v === '' ? opts : [v, ...opts];
+  return `<select data-s="${i}" data-k="${k}"><option value="">${blank}</option>${list.map((o) => `<option value="${esc(o)}" ${o === v ? 'selected' : ''}>${esc(fmt(o))}</option>`).join('')}</select>`;
+}
+const lab = (t, html) => `<label class="sf"><span>${t}</span>${html}</label>`;
+const libOf = (id) => (D.enemyLib || []).find((e) => e.id === id);
+const BASE_KINDS = ['雜兵', '菁英', '小 Boss', 'Boss'];
+const libKinds = () => [...new Set([...BASE_KINDS, ...(D.enemyLib || []).map((e) => e.kind).filter(Boolean)])];
+function libGroups() { const g = {}; libKinds().forEach((k) => (D.enemyLib || []).filter((e) => e.kind === k).forEach((e) => (g[k] = g[k] || []).push(e))); return g; }
+const chipCls = (e) => e.kind === 'Boss' ? 'boss' : e.kind === '雜兵' ? '' : 'elite';
+let newFoeAt = null;
+function newLibId() { return 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+function palHTML() {
+  const g = libGroups();
+  return `<div class="pal"><div class="ph">敵人庫：把敵人拖到下面任一段的敵人框裡<button id="palLib" title="到敵人庫分頁新增、改名、改點數、排順序">管理敵人庫</button></div><div class="pchips">${Object.keys(g).map((k) => g[k].map((e) => `<span class="chip ${chipCls(e)}" draggable="true" data-pe="${e.id}" title="${esc(e.code || '未編號')}｜${esc(k)}｜${esc(e.role || '')}">${esc(e.name)}${e.threat == null ? '' : `<i>${e.threat}</i>`}</span>`).join('')).join('')}</div></div>`;
+}
+function tpClass(t, waves) { return t === 0 ? '' : t <= 4 ? 'ok' : t <= 7 ? 'mid' : t <= 9 ? 'hi' : waves ? 'hi' : 'over'; }
+function segHTML(s, i) {
+  const foes = s.foes || [], t = window.levelFlowFoe.threat(D, s);
+  const chips = foes.map((f, j) => { const e = libOf(f.e) || { name: f.e, kind: '' };
+    const cls = chipCls(e);
+    return `<span class="chip ${cls}" draggable="true" data-fc="${i}:${j}" title="按住拖曳：換順序，或拖到別段（按住 ⌥ 是複製）｜${esc(e.role || '')}｜威脅 ${e.threat == null ? '不計' : e.threat}">${esc(e.name)}${e.kind === 'Boss' ? '' : `<button data-fm="${i}:${j}" title="少一個">−</button><b>${f.n}</b><button data-fp="${i}:${j}" title="多一個">＋</button>`}<button data-fx="${i}:${j}" title="移除">✕</button></span>`; }).join('');
+  const groups = libGroups();
+  const add = `<select data-fa="${i}"><option value="">＋ 加敵人…</option>${Object.keys(groups).map((g) => `<optgroup label="${esc(g)}">${groups[g].map((e) => `<option value="${e.id}">${esc(e.name)}${e.threat == null ? '' : '（' + e.threat + '）'}</option>`).join('')}</optgroup>`).join('')}<optgroup label="──────"><option value="__new">＋ 新建敵人（加進敵人庫）…</option></optgroup></select>`;
+  const nf = newFoeAt === i ? `<div class="newfoe"><input data-nf="name" placeholder="新敵人名稱，例：火焰兵"><select data-nf="kind">${libKinds().map((k) => `<option>${esc(k)}</option>`).join('')}</select><input data-nf="threat" type="number" step="0.5" value="1" title="威脅點（留空＝不計）"><button data-nfok="${i}">加入</button><button data-nfx>取消</button></div>` : '';
+  const tp = tpClass(t, s.waves);
+  const head = `<div class="sgh"><button class="fbtn" data-fold="${i}" title="${s.fold ? '展開' : '摺疊（只留名稱和機關／演出）'}">${s.fold ? '▸' : '▾'}</button><b class="dragh" title="按住拖曳換順序">⠿ ${i + 1}</b><input data-s="${i}" data-k="name" value="${esc(s.name)}" placeholder="區段名稱">
+      <button data-up="${i}" title="上移">↑</button><button data-dup="${i}" title="複製這段，插在下一段">⧉</button><button data-del="${i}" class="danger" title="刪除">✕</button></div>`;
+  if (s.fold) { const m = s.mech && s.mech !== '—' ? s.mech : ''; return `<div class="sg folded" data-si="${i}">${head}<div class="fsum ${m ? '' : 'none'}" data-fold="${i}" title="點一下展開">${m ? esc(m) : '（機關／演出未填）'}</div></div>`; }
+  const c = D.chapters.find((k) => k.id === sel), inh = c && i > 0 ? EL.sceneOf(c, i - 1) : '';
+  const own = Array.isArray(s.cast), cl = EL.segCast(s, D);
+  const cast = `<details class="cast" ${own ? 'open' : ''}><summary>出場 cast<em>${esc(cl.join('、') || '沒有人')}${own ? '' : '（預設）'}${s.castNote ? '｜' + esc(s.castNote) : ''}</em></summary>
+      <div class="chips">${cl.map((n, j) => `<span class="chip cs" title="${esc((EL.castsOf(D).find((x) => x.name === n) || {}).code || '自訂')}">${esc(n)}<button data-cx="${i}:${j}" title="這段不出場">✕</button></span>`).join('') || '<span class="hint" style="margin:0">這段沒有角色出場</span>'}</div>
+      <div class="fr">${castSelect(i)}<input data-s="${i}" data-k="castNote" value="${esc(s.castNote || '')}" placeholder="出場備註，例：隊長只透過無線電出場"><button data-cr="${i}" title="回到預設出場（Cast 庫勾預設的人）" ${own ? '' : 'disabled'}>恢復預設</button></div></details>`;
+  return `<div class="sg" data-si="${i}">${head}
+    <div class="g3">${lab('時長（分）', pick(i, 'time', s.time, OPT.time))}${lab('長度（畫面寬）', pick(i, 'w', s.w, OPT.w, '—', (o) => o + ' 寬'))}${lab('高度（畫面高）', pick(i, 'h', s.h, OPT.h, '—', (o) => o + ' 高'))}</div>
+    <label class="sf scn"><span>場景群組（空白＝同上一段）</span>${sceneSelect(i, s.scene || '', inh)}</label>
+    ${cast}
+    <div class="pk"><div class="fh">重生點／劇情節點／拾取<button class="toItems" title="到道具庫分頁新增、改名、改單位">管理道具庫</button></div>
+      ${(s.items || []).length ? `<div class="chips">${s.items.map((x, j) => itemChip(x, i, j)).join('')}</div>` : ''}
+      <div class="fr">${pick(i, 'cp', s.cp, OPT.cp, '沒有重生點', (o) => CP_LABEL[o] || o)}<label class="snode" title="重要劇情節點：一定存檔，不靠程式自己判斷"><input type="checkbox" data-s="${i}" data-k="storyNode" ${s.storyNode ? 'checked' : ''}>★ 劇情節點</label>${itemSelect(i)}<input data-s="${i}" data-k="itemNote" value="${esc(s.itemNote || '')}" placeholder="拾取備註，例：Boss 前補給箱"></div></div>
+    <details class="fold" ${(s.intensity !== '' && s.intensity != null) || (s.story !== '' && s.story != null) ? 'open' : ''}><summary>遊戲／劇情強度（通常不填）</summary><div class="g2">${lab('遊戲強度', pick(i, 'intensity', s.intensity, OPT.intensity))}${lab('劇情強度', pick(i, 'story', s.story, OPT.story))}</div></details>
+    <div class="foe"><div class="fh">敵人<span class="tp ${tp}" title="同畫面預算：教學 3～4、一般 5～7、高潮 7～9，超過改波次">威脅 ${Math.round(t * 10) / 10}${s.waves ? '・' + esc(s.waves) : ''}</span></div>
+      <div class="chips">${chips || '<span class="hint" style="margin:0">沒有敵人</span>'}</div>
+      <div class="fr">${add}${pick(i, 'waves', s.waves, OPT.waves.slice(1), '不分波')}<input data-s="${i}" data-k="foeNote" value="${esc(s.foeNote || '')}" placeholder="配置備註，例：步槍兵在屋頂"></div>${nf}</div>
+    <label class="sf mech"><span>機關／演出</span><textarea data-s="${i}" data-k="mech" rows="2" placeholder="這段的地形、機關、演出、無線電…">${esc(s.mech === '—' ? '' : s.mech)}</textarea></label>
+    <label class="sf script"><span>角色對戲腳本</span><textarea data-s="${i}" data-k="script" rows="${s.script ? Math.min(12, s.script.split('\n').length + 1) : 2}" placeholder="一行一句，例：
+隊長：前面是售票大廳，小心閘門後面。
+主角：收到。">${esc(s.script || '')}</textarea></label>
+    <div class="g2">${lab('新要素', `<input data-s="${i}" data-k="newEl" value="${esc(s.newEl)}" placeholder="—">`)}${lab('對應大綱', `<input data-s="${i}" data-k="outline" value="${esc(s.outline)}" placeholder="—">`)}</div></div>`;
+}
+function renderLib() {
+  const used = {}; D.chapters.forEach((c) => (c.segments || []).forEach((s) => (s.foes || []).forEach((f) => { used[f.e] = (used[f.e] || 0) + (+f.n || 0); })));
+  const kinds = libKinds(), box = $('#libBox');
+  box.innerHTML = '<tr><th></th><th style="width:120px">編號</th><th>敵人</th><th style="width:100px">類別</th><th>職能</th><th style="width:70px">威脅點</th><th style="width:70px">全遊戲用量</th><th style="width:96px"></th></tr>' + (D.enemyLib || []).map((e, k) =>
+    `<tr data-li="${k}"><td class="lh" title="按住拖曳排順序（下拉選單與敵人庫面板照這個順序）">⠿</td><td><input data-l="${k}" data-k="code" value="${esc(e.code || '')}" placeholder="ENM.…" title="自訂編號（可留空）"></td><td><input data-l="${k}" data-k="name" value="${esc(e.name)}"></td><td><select data-l="${k}" data-k="kind">${kinds.map((x) => `<option ${x === e.kind ? 'selected' : ''}>${esc(x)}</option>`).join('')}<option value="__custom">＋ 自訂類別…</option></select></td><td><input data-l="${k}" data-k="role" value="${esc(e.role || '')}" placeholder="職能／行為，例：從上方投彈"></td><td><input data-l="${k}" data-k="threat" type="number" step="0.5" value="${e.threat == null ? '' : e.threat}" placeholder="不計"></td><td class="u">${used[e.id] ? used[e.id] + ' 隻' : '—'}</td><td class="act"><button data-lc="${k}" title="複製成變體（插在下一列）">複製</button>${used[e.id] ? '' : ` <button data-ld="${k}" class="danger" title="沒用到才能刪">✕</button>`}</td></tr>`).join('');
+  box.querySelectorAll('[data-l]').forEach((el) => el.onchange = async () => {
+    const e = D.enemyLib[+el.dataset.l], k = el.dataset.k;
+    if (k === 'kind' && el.value === '__custom') { const n = await ask('新類別名稱，例：飛行、載具'); if (!n || !n.trim()) return renderLib(); change(() => e.kind = n.trim()); return libSync(); }
+    change(() => { e[k] = k === 'threat' ? (el.value === '' ? null : +el.value) : el.value; }); libSync();
+  });
+  box.querySelectorAll('[data-ld]').forEach((b) => b.onclick = () => { change(() => D.enemyLib.splice(+b.dataset.ld, 1)); libSync(); });
+  box.querySelectorAll('[data-lc]').forEach((b) => b.onclick = () => { const k = +b.dataset.lc; change(() => { const e = D.enemyLib[k]; D.enemyLib.splice(k + 1, 0, { ...e, id: newLibId(), name: e.name + '（變體）' }); }); libSync(); focusLib(k + 1); });
+  // 拖曳排順序：按住 ⠿
+  let from = null; const rows = box.querySelectorAll('tr[data-li]');
+  const clr = () => rows.forEach((r) => r.classList.remove('drop-before', 'drop-after', 'dragging'));
+  rows.forEach((tr) => {
+    tr.querySelector('.lh').addEventListener('pointerdown', () => { tr.draggable = true; });
+    tr.addEventListener('dragstart', (e) => { if (!tr.draggable) return e.preventDefault(); from = +tr.dataset.li; tr.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', 'lib'); } catch (_) {} });
+    tr.addEventListener('dragend', () => { tr.draggable = false; from = null; clr(); });
+    tr.addEventListener('dragover', (e) => { if (from == null) return; e.preventDefault(); const r = tr.getBoundingClientRect(), b = e.clientY < r.top + r.height / 2; rows.forEach((x) => { if (x !== tr) x.classList.remove('drop-before', 'drop-after'); }); tr.classList.toggle('drop-before', b); tr.classList.toggle('drop-after', !b); });
+    tr.addEventListener('drop', (e) => { e.preventDefault(); if (from == null) return; const r = tr.getBoundingClientRect(); let to = +tr.dataset.li + (e.clientY < r.top + r.height / 2 ? 0 : 1); const f = from; if (f < to) to--; from = null; clr(); if (to !== f) { change(() => { const [m] = D.enemyLib.splice(f, 1); D.enemyLib.splice(to, 0, m); }); libSync(); } });
+  });
+  box.onpointerup = () => rows.forEach((r) => { if (from == null) r.draggable = false; });
+}
+function libSync() { if (sel && document.body.classList.contains('drawer')) { const st = $('#drawer .db').scrollTop; openDrawer(sel); $('#drawer .db').scrollTop = st; } }
+function focusLib(k) { const el = $('#libBox').querySelector(`[data-l="${k}"][data-k="name"]`); if (el) { el.focus(); el.select(); } }
+
+function field(lab, html) { return `<div class="f"><label>${lab}</label>${html}</div>`; }
+function openDrawer(id) {
+  if (sel !== id) newFoeAt = null; sel = id; const c = D.chapters.find((k) => k.id === id); if (!c) return;
+  document.body.classList.add('drawer');
+  $('#dTitle').textContent = c.code + ' ' + c.title;
+  const qs = D.questions.filter((q) => (q.chapters || []).includes(id));
+  const segs = (c.segments || []).map((s, i) => segHTML(s, i)).join('');
+  $('#dBody').innerHTML =
+    `<div class="f3">${field('章號', `<input data-f="code" value="${esc(c.code)}">`)}${field('標題', `<input data-f="title" value="${esc(c.title)}">`)}${field('標籤', `<input data-f="tag" value="${esc(c.tag)}" placeholder="例：教學關">`)}</div>` +
+    field('地點', `<input data-f="place" value="${esc(c.place)}">`) +
+    `<div class="f3">${field('幕', `<select data-f="act">${D.acts.map((a) => `<option value="${esc(a.id)}" ${a.id === c.act ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>`)}
+      ${field('類型', `<select data-f="kind"><option value="combat" ${c.kind === 'combat' ? 'selected' : ''}>戰鬥</option><option value="story" ${c.kind === 'story' ? 'selected' : ''}>劇情</option></select>`)}
+      ${field('精簡版', `<label class="chk"><input type="checkbox" data-f="m" ${c.m ? 'checked' : ''}>保留（不勾＝精簡版會砍掉）</label>`)}</div>` +
+    `<div class="f3">${field('標準（未分段時用）', `<input type="number" data-f="min" value="${c.min}">`)}${field('上限（分）', `<input type="number" data-f="max" value="${c.max}">`)}${field('遊戲強度 ' + (c.intensity || 0), `<input type="range" min="0" max="10" data-f="intensity" value="${c.intensity || 0}">`)}</div>
+    <div class="f3">${field('劇情強度 ' + (c.story || 0), `<input type="range" min="0" max="10" data-f="story" value="${c.story || 0}">`)}${field('劇情結構節點', `<input data-f="beat" value="${esc(c.beat || '')}" placeholder="例：中點、至暗時刻">`)}<div></div></div>` +
+    `<div class="f2">${field('Boss', `<select data-f="bossType"><option value="none" ${c.bossType === 'none' ? 'selected' : ''}>無</option><option value="mini" ${c.bossType === 'mini' ? 'selected' : ''}>小 Boss</option><option value="boss" ${c.bossType === 'boss' ? 'selected' : ''}>關底 Boss</option></select>`)}${field('Boss 名稱／說明', `<input data-f="boss" value="${esc(c.boss)}">`)}</div>` +
+    (c.kind === 'story' ? '' : playerHTML(c)) +
+    field('★ 原型（灰盒）範圍（空白＝不是）', `<input data-f="greybox" value="${esc(c.greybox)}" placeholder="例：第 1～3 段（匯出這章 JSON 時會標出這幾段）">`) +
+    field('大綱摘要', `<textarea data-f="outline" rows="4">${esc(c.outline)}</textarea>`) +
+    field('本章新要素（一行一個）', `<textarea data-f="newEls" rows="4">${esc((c.newEls || []).join('\n'))}</textarea>`) +
+    field('備註', `<textarea data-f="notes" rows="2">${esc(c.notes)}</textarea>`) +
+    (qs.length ? field('相關問題', qs.map((q) => `<div class="qlink">❓${esc(q.id)}${q.status === 'done' ? '（已決）' : ''} ${esc(q.text)}${q.answer ? '<br>→ ' + esc(q.answer) : ''}</div>`).join('')) : '') +
+    ((c.segments || []).length ? field('本章強度變化', segMini(c)) : '') +
+    field(`節拍表（${(c.segments || []).length} 段，合計 ${f1(stdOf(c))} 分 → 實玩約 ${Math.round(stdOf(c) * pf())} 分；總長 ${window.levelFlowFoe.size(c).w} 畫面寬、最高 ${window.levelFlowFoe.size(c).h} 畫面高）`, `${(c.segments || []).length ? palHTML() + '<div class="segbar"><button id="foldAll">全部摺疊</button><button id="unfoldAll">全部展開</button></div>' : ''}<datalist id="sceneList">${[...new Set(D.chapters.flatMap((k) => (k.segments || []).map((s) => s.scene).filter(Boolean)))].map((v) => `<option value="${esc(v)}">`).join('')}</datalist><div class="segs">${segs || '<div class="hint">還沒分段，按下面的「＋ 加一段」開始。</div>'}</div><button id="addSeg" style="margin-top:6px">＋ 加一段</button>`) +
+    `<div style="margin-top:16px;display:flex;gap:8px"><button id="expCh" title="把這章的段落、尺寸（px）、敵人、道具匯出成 JSON，給關卡編輯器或引擎讀">⬇ 匯出這章 JSON（給關卡編輯器）</button><button id="delCh" class="danger">移除這章（放到移除區）</button></div>`;
+  const db = $('#dBody');
+  db.querySelectorAll('[data-f]').forEach((el) => {
+    const ev = el.type === 'range' ? 'input' : 'change';
+    el.addEventListener(ev, () => change(() => {
+      const f = el.dataset.f;
+      if (f === 'm') c.m = el.checked;
+      else if (f === 'newEls') c.newEls = el.value.split('\n').map((s) => s.trim()).filter(Boolean);
+      else if (['min', 'max', 'intensity', 'story'].includes(f)) c[f] = +el.value;
+      else c[f] = el.value;
+      if (f === 'intensity') el.previousElementSibling.textContent = '遊戲強度 ' + el.value;
+      if (f === 'story') el.previousElementSibling.textContent = '劇情強度 ' + el.value;
+    }));
+  });
+  const NUM = ['time', 'intensity', 'story', 'w', 'h'];
+  db.querySelectorAll('[data-s]').forEach((el) => el.onchange = () => { const k = el.dataset.k; change(() => { const sg = c.segments[+el.dataset.s]; if (el.type === 'checkbox') { if (el.checked) sg[k] = true; else delete sg[k]; } else sg[k] = NUM.includes(k) && el.value !== '' ? +el.value : el.value; }, ['time', 'intensity', 'story', 'cp', 'name', 'w', 'h', 'storyNode'].includes(k)); if (['time', 'w', 'h', 'waves', 'scene', 'castNote'].includes(k)) { const st = $('#drawer .db').scrollTop; openDrawer(id); $('#drawer .db').scrollTop = st; } });
+  bindPlayer(db, () => { const st = $('#drawer .db').scrollTop; openDrawer(id); $('#drawer .db').scrollTop = st; });
+  const itAt = (v) => { const [i, j] = v.split(':').map(Number); return [c.segments[i], j]; };
+  const keepS = (fn) => { const st = $('#drawer .db').scrollTop; fn(); openDrawer(id); $('#drawer .db').scrollTop = st; };
+  db.querySelectorAll('[data-ia]').forEach((el) => el.onchange = async () => { let k = el.value; if (!k) return;
+    if (k === '__new') { k = await ask('新道具名稱'); if (!k || !k.trim()) return keepS(() => {}); k = k.trim(); const u = await ask('單位（例：個、匣、片；不用數量就留空）', '') || ''; if (!EL.itemOf(D, k)) itemLibEdit((L) => L.push({ name: k, code: '', group: '自訂', unit: u.trim(), note: '' })); }
+    keepS(() => change(() => { const sg = c.segments[+el.dataset.ia]; sg.items = sg.items || []; const it = EL.itemOf(D, k), x = sg.items.find((y) => y.k === k); if (x) { if (!it || !it.unit) x.n++; } else sg.items.push({ k, n: 1 }); })); });
+  db.querySelectorAll('[data-in]').forEach((el) => el.onchange = () => keepS(() => change(() => { const [sg, j] = itAt(el.dataset.in); sg.items[j].n = Math.max(1, Math.round(+el.value || 1)); })));
+  db.querySelectorAll('[data-ip]').forEach((b) => b.onclick = () => keepS(() => change(() => { const [sg, j] = itAt(b.dataset.ip); sg.items[j].n++; })));
+  db.querySelectorAll('[data-im]').forEach((b) => b.onclick = () => keepS(() => change(() => { const [sg, j] = itAt(b.dataset.im); if (sg.items[j].n > 1) sg.items[j].n--; else sg.items.splice(j, 1); })));
+  db.querySelectorAll('[data-ix]').forEach((b) => b.onclick = () => keepS(() => change(() => { const [sg, j] = itAt(b.dataset.ix); sg.items.splice(j, 1); })));
+  db.querySelectorAll('[data-fold]').forEach((b) => b.onclick = () => keepS(() => change(() => { const sg = c.segments[+b.dataset.fold]; sg.fold = !sg.fold; }, false)));
+  const fa = db.querySelector('#foldAll'), ua = db.querySelector('#unfoldAll');
+  if (fa) fa.onclick = () => keepS(() => change(() => c.segments.forEach((s) => { s.fold = true; }), false));
+  if (ua) ua.onclick = () => keepS(() => change(() => c.segments.forEach((s) => { s.fold = false; }), false));
+  db.querySelectorAll('[data-scn]').forEach((el) => el.onchange = async () => { let v = el.value;
+    if (v === '__new') { v = await ask('新場景名稱，例：地下停車場'); if (!v || !v.trim()) return keepS(() => {}); v = v.trim(); if (!EL.scenesOf(D).some((x) => x.name === v)) sceneLibEdit((L) => L.push({ name: v, group: '自訂', ch: (c.code || '').replace('CH.', ''), note: '' })); }
+    keepS(() => change(() => { c.segments[+el.dataset.scn].scene = v; })); });
+  db.querySelectorAll('[data-ca]').forEach((el) => el.onchange = async () => { let k = el.value; if (!k) return;
+    if (k === '__new') { k = await ask('新角色名稱'); if (!k || !k.trim()) return keepS(() => {}); k = k.trim(); if (!EL.castsOf(D).some((x) => x.name === k)) castLibEdit((L) => L.push({ name: k, code: '', group: '自訂', def: false, note: '' })); }
+    keepS(() => change(() => { const sg = c.segments[+el.dataset.ca]; sg.cast = EL.segCast(sg, D).slice(); if (!sg.cast.includes(k)) sg.cast.push(k); })); });
+  db.querySelectorAll('[data-cx]').forEach((b) => b.onclick = () => keepS(() => change(() => { const [sg, j] = itAt(b.dataset.cx); sg.cast = EL.segCast(sg, D).slice(); sg.cast.splice(j, 1); })));
+  db.querySelectorAll('[data-cr]').forEach((b) => b.onclick = () => keepS(() => change(() => { delete c.segments[+b.dataset.cr].cast; })));
+  const foeAt = (v) => { const [i, j] = v.split(':').map(Number); return [c.segments[i], j]; };
+  db.querySelectorAll('[data-fa]').forEach((el) => el.onchange = () => { if (!el.value) return; if (el.value === '__new') { const st = $('#drawer .db').scrollTop; newFoeAt = +el.dataset.fa; openDrawer(id); $('#drawer .db').scrollTop = st; return; } change(() => { const sg = c.segments[+el.dataset.fa]; sg.foes = sg.foes || []; const f = sg.foes.find((x) => x.e === el.value); if (f) f.n++; else sg.foes.push({ e: el.value, n: 1 }); }); openDrawer(id); });
+  db.querySelectorAll('[data-fp]').forEach((b) => b.onclick = () => { change(() => { const [sg, j] = foeAt(b.dataset.fp); sg.foes[j].n++; }); openDrawer(id); });
+  db.querySelectorAll('[data-fm]').forEach((b) => b.onclick = () => { change(() => { const [sg, j] = foeAt(b.dataset.fm); if (sg.foes[j].n > 1) sg.foes[j].n--; else sg.foes.splice(j, 1); }); openDrawer(id); });
+  db.querySelectorAll('[data-fx]').forEach((b) => b.onclick = () => { change(() => { const [sg, j] = foeAt(b.dataset.fx); sg.foes.splice(j, 1); }); openDrawer(id); });
+  // 拖曳換段落順序：按住段號拖到別段的上半／下半
+  let dragFrom = null;
+  const clearDrop = () => db.querySelectorAll('.sg').forEach((x) => x.classList.remove('drop-before', 'drop-after', 'dragging'));
+  db.querySelectorAll('.sg').forEach((sg) => {
+    const h = sg.querySelector('.dragh');
+    h.addEventListener('pointerdown', () => { sg.draggable = true; });
+    sg.addEventListener('dragstart', (e) => { if (e.target.closest && e.target.closest('.chip')) return; if (!sg.draggable) return e.preventDefault(); dragFrom = +sg.dataset.si; sg.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(dragFrom)); } catch (_) {} });
+    sg.addEventListener('dragend', () => { sg.draggable = false; dragFrom = null; clearDrop(); });
+    sg.addEventListener('dragover', (e) => { if (dragFrom == null) return; e.preventDefault(); const r = sg.getBoundingClientRect(), before = e.clientY < r.top + r.height / 2;
+      db.querySelectorAll('.sg').forEach((x) => { if (x !== sg) x.classList.remove('drop-before', 'drop-after'); }); sg.classList.toggle('drop-before', before); sg.classList.toggle('drop-after', !before); });
+    sg.addEventListener('drop', (e) => { e.preventDefault(); if (dragFrom == null) return; const from = dragFrom, r = sg.getBoundingClientRect();
+      let to = +sg.dataset.si + (e.clientY < r.top + r.height / 2 ? 0 : 1); if (from < to) to--; clearDrop(); dragFrom = null;
+      if (to === from) return; const st = $('#drawer .db').scrollTop; change(() => { const [m] = c.segments.splice(from, 1); c.segments.splice(to, 0, m); }); openDrawer(id); $('#drawer .db').scrollTop = st; });
+  });
+  // 敵人：新建、拖曳（段內換順序、拖到別段；⌥＝複製；從敵人庫面板拖進來）
+  const keepScroll = (fn) => { const st = $('#drawer .db').scrollTop; fn(); openDrawer(id); $('#drawer .db').scrollTop = st; };
+  db.querySelectorAll('.toItems').forEach((b) => b.onclick = () => { const t = document.querySelector('.tabs [data-tab="items"]'); if (t) t.click(); $('#items').scrollIntoView({ behavior: 'smooth' }); });
+  const pl = db.querySelector('#palLib'); if (pl) pl.onclick = () => { const t = document.querySelector('.tabs [data-tab="lib"]'); if (t) t.click(); $('#lib').scrollIntoView({ behavior: 'smooth' }); };
+  db.querySelectorAll('[data-nfx]').forEach((b) => b.onclick = () => keepScroll(() => { newFoeAt = null; }));
+  db.querySelectorAll('[data-nfok]').forEach((b) => { const box = b.closest('.newfoe'), go = () => {
+      const name = box.querySelector('[data-nf="name"]').value.trim(); if (!name) return box.querySelector('[data-nf="name"]').focus();
+      const kind = box.querySelector('[data-nf="kind"]').value, tv = box.querySelector('[data-nf="threat"]').value, nid = newLibId();
+      keepScroll(() => { change(() => { (D.enemyLib = D.enemyLib || []).push({ id: nid, name, kind, role: '', threat: tv === '' ? null : +tv }); const sg = c.segments[+b.dataset.nfok]; (sg.foes = sg.foes || []).push({ e: nid, n: 1 }); }); newFoeAt = null; }); };
+    b.onclick = go; box.querySelectorAll('input').forEach((x) => x.onkeydown = (ev) => { if (ev.key === 'Enter') go(); if (ev.key === 'Escape') keepScroll(() => { newFoeAt = null; }); });
+    const n = box.querySelector('[data-nf="name"]'); setTimeout(() => n.focus(), 0); });
+  let chipDrag = null; // {src:'seg', si, j} 或 {src:'pal', e}
+  const clearChip = () => db.querySelectorAll('.chip,.foe').forEach((x) => x.classList.remove('ins-before', 'ins-after', 'dragging', 'drop-in'));
+  const dropFoe = (ti, tj, copy) => { const d = chipDrag; chipDrag = null; clearChip(); if (!d) return;
+    keepScroll(() => change(() => { const dst = c.segments[ti]; dst.foes = dst.foes || [];
+      let item, srcSeg = null, sj = -1;
+      if (d.src === 'pal') item = { e: d.e, n: 1 }; else { srcSeg = c.segments[d.si]; sj = d.j; item = copy ? { ...srcSeg.foes[sj] } : srcSeg.foes[sj]; }
+      if (srcSeg === dst && !copy) { if (tj === sj || tj === sj + 1) return; dst.foes.splice(sj, 1); if (tj > sj) tj--; dst.foes.splice(tj, 0, item); return; }
+      if (srcSeg && !copy) srcSeg.foes.splice(sj, 1);
+      const same = dst.foes.find((x) => x.e === item.e && x !== item);
+      if (same) { if (libOf(item.e) && libOf(item.e).kind !== 'Boss') same.n += +item.n || 1; } else dst.foes.splice(Math.min(tj, dst.foes.length), 0, item); })); };
+  db.querySelectorAll('.pal [data-pe]').forEach((ch) => { ch.addEventListener('dragstart', (e) => { chipDrag = { src: 'pal', e: ch.dataset.pe }; e.dataTransfer.effectAllowed = 'copy'; try { e.dataTransfer.setData('text/plain', 'foe'); } catch (_) {} }); ch.addEventListener('dragend', () => { chipDrag = null; clearChip(); }); });
+  db.querySelectorAll('.sg .chip[data-fc]').forEach((ch) => {
+    const [si, j] = ch.dataset.fc.split(':').map(Number);
+    ch.addEventListener('dragstart', (e) => { e.stopPropagation(); chipDrag = { src: 'seg', si, j }; ch.classList.add('dragging'); e.dataTransfer.effectAllowed = 'copyMove'; try { e.dataTransfer.setData('text/plain', 'foe'); } catch (_) {} });
+    ch.addEventListener('dragend', () => { chipDrag = null; clearChip(); });
+    ch.addEventListener('dragover', (e) => { if (!chipDrag) return; e.preventDefault(); e.stopPropagation(); const r = ch.getBoundingClientRect(), b = e.clientX < r.left + r.width / 2; db.querySelectorAll('.chip').forEach((x) => { if (x !== ch) x.classList.remove('ins-before', 'ins-after'); }); ch.classList.toggle('ins-before', b); ch.classList.toggle('ins-after', !b); ch.closest('.foe').classList.add('drop-in'); });
+    ch.addEventListener('drop', (e) => { if (!chipDrag) return; e.preventDefault(); e.stopPropagation(); const r = ch.getBoundingClientRect(); dropFoe(si, j + (e.clientX < r.left + r.width / 2 ? 0 : 1), e.altKey); });
+  });
+  db.querySelectorAll('.sg .foe').forEach((fb) => { const si = +fb.closest('.sg').dataset.si;
+    fb.addEventListener('dragover', (e) => { if (!chipDrag) return; e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = e.altKey || chipDrag.src === 'pal' ? 'copy' : 'move'; db.querySelectorAll('.foe').forEach((x) => { if (x !== fb) x.classList.remove('drop-in'); }); fb.classList.add('drop-in'); });
+    fb.addEventListener('dragleave', (e) => { if (!fb.contains(e.relatedTarget)) fb.classList.remove('drop-in'); });
+    fb.addEventListener('drop', (e) => { if (!chipDrag) return; e.preventDefault(); e.stopPropagation(); dropFoe(si, (c.segments[si].foes || []).length, e.altKey); });
+  });
+  db.onpointerup = (() => db.querySelectorAll('.sg[draggable="true"]').forEach((x) => { if (dragFrom == null) x.draggable = false; }));
+  db.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => { const i = +b.dataset.up; if (i > 0) change(() => { const s = c.segments; [s[i - 1], s[i]] = [s[i], s[i - 1]]; }); openDrawer(id); });
+  db.querySelectorAll('[data-dup]').forEach((b) => b.onclick = () => { const i = +b.dataset.dup, st = $('#drawer .db').scrollTop; change(() => { const cp = JSON.parse(JSON.stringify(c.segments[i])); cp.name = (cp.name || '') + '（複製）'; delete cp.fold; c.segments.splice(i + 1, 0, cp); }); openDrawer(id); $('#drawer .db').scrollTop = st; });
+  db.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => { change(() => c.segments.splice(+b.dataset.del, 1)); openDrawer(id); });
+  $('#addSeg').onclick = () => { change(() => { c.segments = c.segments || []; c.segments.push({ name: '', time: 1, w: 2, h: 1, intensity: '', story: '', newEl: '', foes: [], items: [], itemNote: '', waves: '', foeNote: '', mech: '', script: '', cp: '', outline: '', scene: '', castNote: '' }); }); openDrawer(id); };
+  $('#expCh').onclick = () => download(safeName((c.code || c.id) + '_' + (c.title || '')) + '.json', JSON.stringify(window.levelFlowChapterJson(D, c), null, 2) + '\n', 'application/json');
+  $('#delCh').onclick = async () => { if (!await okq('把 ' + c.code + ' 移到移除區？（可還原）')) return; change(() => { const i = D.chapters.indexOf(c); D.chapters.splice(i, 1); c._idx = i; (D.removed = D.removed || []).push(c); }); closeDrawer(); };
+  renderFlow(); renderChart();
+}
+function closeDrawer() { sel = null; document.body.classList.remove('drawer'); render(); }
+
+function render() {
+  renderTitle(); stats(); renderFlow(); renderChart(); renderBlue(); renderMatrix(); renderPlayer(); renderLib(); renderItems(); renderCast(); renderScenes(); renderQs(); renderRemoved(); renderSettings();
+  $('#actLegend').innerHTML = D.acts.map((a) => `<span><i style="background:${actColor(a.id)}"></i>${esc(a.name)}</span>`).join('');
+  if (sel && document.body.classList.contains('drawer')) { const c = D.chapters.find((k) => k.id === sel); if (c) $('#dTitle').textContent = c.code + ' ' + c.title; }
+}
+
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const today = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
+$('#bMd').onclick = () => download(`${safeName(D.title || 'level-flow')}_v${safeName(D.version || '0')}.md`, window.levelFlowToMd(D).replace(/\n/g, '\r\n'), 'text/markdown;charset=utf-8');
+$('#bJson').onclick = () => download(`${safeName(D.title || 'level-flow')}_備份_${today()}.json`, fileText(), 'application/json');
+$('#bImport').onclick = () => { $('#fImport').value = ''; $('#fImport').click(); };
+$('#fImport').onchange = async (e) => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  let nd; try { nd = unwrap(JSON.parse(await f.text())); } catch (er) { await tell('這個檔案打不開或不是 JSON：' + er.message); return; }
+  if (!validData(nd)) { await tell('這個檔案不是關卡流程的存檔（找不到 chapters／acts）。'); return; }
+  if (!await okq(`用「${f.name}」取代目前的內容？\n（目前內容可以按「上一步」找回來；保險起見也可以先「匯出備份」。）`)) return;
+  push(); D = fixData(nd); sel = null; document.body.classList.remove('drawer'); save(); render();
+};
+$('#bSaveAs').onclick = saveAs;
+$('#bOpen').onclick = openFile;
+$('#bReset').onclick = async () => { if (!await okq('清空目前內容，回到範例資料？\n（可以按「上一步」找回來；保險起見建議先「匯出備份」。）')) return; push(); D = fixData(clone(SAMPLE)); sel = null; document.body.classList.remove('drawer'); save(); render(); };
+function renderTitle() { $('#pTitle').textContent = D.title || '關卡流程'; document.title = (D.title ? D.title + '｜' : '') + '關卡流程工具'; }
+$('#pTitle').onclick = async () => { const n = await ask('專案名稱', D.title || ''); if (n != null && n.trim()) change(() => D.title = n.trim()); };
+function renderSettings() {
+  const sc = D.screen || {}, T = (k, lab, ph) => `<div class="f" style="grid-column:1/-1"><label>${lab}</label><textarea data-set="${k}" rows="2" placeholder="${esc(ph || '')}">${esc(D[k] || '')}</textarea></div>`;
+  $('#setBox').innerHTML = `<div class="setf">
+    <div class="f"><label>專案名稱</label><input data-set="title" value="${esc(D.title || '')}"></div>
+    <div class="f"><label>版本</label><input data-set="version" value="${esc(D.version || '')}" placeholder="例：0.1"></div>
+    <div class="f"><label>實玩係數（標準時長 × 這個數）</label><input data-set="playFactor" type="number" step="0.05" min="1" value="${esc(D.playFactor || 1)}"></div>
+    <div class="f"><label>一個畫面的寬（px，匯出章節 JSON 用）</label><input data-set="screen.w" type="number" min="1" value="${esc(sc.w || 1920)}"></div>
+    <div class="f"><label>一個畫面的高（px）</label><input data-set="screen.h" type="number" min="1" value="${esc(sc.h || 1080)}"></div>
+    <div class="f"><label>格子大小（px，尺寸會對齊格子）</label><input data-set="screen.grid" type="number" min="1" value="${esc(sc.grid || 16)}"></div>
+    ${T('timeNote', '時長說明（寫進 md 總覽）')}${T('threatNote', '威脅點說明')}${T('checkpointNote', '重生點說明')}${T('storyCurveNote', '劇情曲線說明')}${T('sizeNote', '尺寸單位說明')}</div>`;
+  $('#setBox').querySelectorAll('[data-set]').forEach((el) => el.onchange = () => { const k = el.dataset.set; change(() => {
+    if (k.startsWith('screen.')) { D.screen = D.screen || {}; D.screen[k.slice(7)] = +el.value || null; }
+    else if (k === 'playFactor') D.playFactor = +el.value || 1;
+    else D[k] = el.value; }, k === 'title' || k === 'playFactor'); });
+}
+$('#addPf').onclick = () => { change(() => { D.playerFields.push({ key: 'f' + Date.now().toString(36), name: '新欄位', def: '', opts: '', unit: '' }); }); const ins = $('#pfBox').querySelectorAll('[data-k="name"]'); const last = ins[ins.length - 1]; if (last) { last.focus(); last.select(); } };
+$('#bUndo').onclick = doUndo;
+function doUndo() { if (!undo.length) return; D = JSON.parse(undo.pop()); save(); render(); if (sel) { if (D.chapters.find((k) => k.id === sel)) openDrawer(sel); else closeDrawer(); } }
+document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); if (fileHandle && fileOk) writeFile(); else if (FS_OK) saveAs(); else $('#bJson').click(); return; } if ((e.metaKey || e.ctrlKey) && e.key === 'z' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); doUndo(); } if (e.key === 'Escape') closeDrawer(); });
+$('#dClose').onclick = closeDrawer;
+$('#vS').onclick = () => { view = 'S'; $('#vS').classList.add('on'); $('#vM').classList.remove('on'); render(); };
+$('#vM').onclick = () => { view = 'M'; $('#vM').classList.add('on'); $('#vS').classList.remove('on'); render(); };
+document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === b.dataset.tab));
+});
+$('#addEl').onclick = async () => { const n = await ask('新要素名稱'); if (n && n.trim()) change(() => D.elements.push({ id: 'e' + Date.now().toString(36), name: n.trim(), kind: '敵人', cells: {} })); };
+$('#addScene').onclick = () => { sceneLibEdit((L) => { let n = '新場景'; while (L.some((y) => y.name === n)) n += '＋'; L.push({ name: n, group: '自訂', ch: '', note: '' }); }); renderScenes(); const ins = $('#sceneBox').querySelectorAll('[data-k="name"]'); const last = ins[ins.length - 1]; if (last) { last.focus(); last.select(); } };
+$('#addCast').onclick = () => { castLibEdit((L) => { let n = '新角色'; while (L.some((y) => y.name === n)) n += '＋'; L.push({ name: n, code: '', group: '自訂', def: false, note: '' }); }); renderCast(); const ins = $('#castBox').querySelectorAll('[data-k="name"]'); const last = ins[ins.length - 1]; if (last) { last.focus(); last.select(); } };
+$('#addItem').onclick = () => { itemLibEdit((L) => { let n = '新道具'; while (L.some((y) => y.name === n)) n += '＋'; L.push({ name: n, code: '', group: '自訂', unit: '個', note: '' }); }); renderItems(); const ins = $('#itemBox').querySelectorAll('[data-k="name"]'); const last = ins[ins.length - 1]; if (last) { last.focus(); last.select(); } };
+$('#addLib').onclick = () => { change(() => (D.enemyLib = D.enemyLib || []).push({ id: newLibId(), name: '新敵人', kind: '雜兵', role: '', threat: 1 })); libSync(); focusLib(D.enemyLib.length - 1); };
+$('#addQ').onclick = () => change(() => { const ids = D.questions.map((q) => +String(q.id).replace(/\D/g, '') || 0); D.questions.push({ id: 'Q' + (Math.max(0, ...ids) + 1), status: 'open', chapters: [], text: '', answer: '' }); });
+// 側邊欄寬度：拖左緣調整，記在瀏覽器；雙擊回到 440
+(() => {
+  const WK = 'level-flow-tool-drawerW', grip = $('#dGrip');
+  const setW = (w) => { w = Math.max(360, Math.min(w, window.innerWidth - 120)); document.documentElement.style.setProperty('--dw', w + 'px'); return w; };
+  const saved = +localStorage.getItem(WK); if (saved) setW(saved);
+  grip.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); try { grip.setPointerCapture(e.pointerId); } catch (_) {}
+    document.body.classList.add('resizing');
+    const mv = (ev) => setW(window.innerWidth - ev.clientX);
+    const up = (ev) => { document.body.classList.remove('resizing'); localStorage.setItem(WK, setW(window.innerWidth - ev.clientX)); grip.removeEventListener('pointermove', mv); grip.removeEventListener('pointerup', up); renderChart(); };
+    grip.addEventListener('pointermove', mv); grip.addEventListener('pointerup', up);
+  });
+  grip.addEventListener('dblclick', () => { localStorage.removeItem(WK); setW(440); renderChart(); });
+})();
+window.LEVELFLOW = { get data() { return D; } };
+load(); render(); initSync();
+})();
+</script>
+</body>
+</html>
