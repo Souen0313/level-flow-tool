@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>關卡流程工具｜一圖看懂</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #eef1f6; }
+  body {
+    width: 1080px; margin: 0 auto;
+    font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    color: #1f2937; line-height: 1.5;
+  }
+  .page { width: 1080px; padding: 0 0 36px; background: #eef1f6; }
+
+  header {
+    background: linear-gradient(135deg, #1e3a5f 0%, #2d5b8a 100%);
+    color: #fff; padding: 52px 60px 44px;
+  }
+  header .kicker { font-size: 22px; letter-spacing: 4px; opacity: .75; }
+  header h1 { font-size: 64px; font-weight: 800; margin: 6px 0 10px; letter-spacing: 2px; }
+  header h1 small { font-size: 30px; font-weight: 500; opacity: .8; margin-left: 12px; letter-spacing: 0; }
+  header p { font-size: 27px; opacity: .95; }
+  header .pills { margin-top: 22px; display: flex; gap: 12px; flex-wrap: wrap; }
+  header .pill { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35);
+    border-radius: 999px; padding: 6px 18px; font-size: 21px; }
+
+  .wrap { padding: 0 44px; }
+  .sec { background: #fff; border-radius: 18px; margin-top: 26px; padding: 30px 34px;
+    box-shadow: 0 2px 8px rgba(30,58,95,.08); }
+  .sec h2 { font-size: 32px; color: #1e3a5f; display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  .num { display: inline-flex; width: 46px; height: 46px; border-radius: 50%; background: #2d5b8a;
+    color: #fff; font-size: 26px; align-items: center; justify-content: center; flex: none; }
+  .sec p, .sec li { font-size: 23px; }
+
+  /* 結構圖 */
+  .tree { display: flex; align-items: stretch; gap: 14px; }
+  .lv { flex: 1; border-radius: 14px; padding: 16px 18px; color: #fff; }
+  .lv b { display: block; font-size: 30px; }
+  .lv span { font-size: 20px; opacity: .95; }
+  .lv.a { background: #6b4fa0; } .lv.c { background: #2d5b8a; } .lv.s { background: #2f8a6b; }
+  .arrow { align-self: center; font-size: 34px; color: #94a3b8; }
+  .auto { margin-top: 18px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .auto div { background: #f1f5fb; border-radius: 12px; padding: 12px 14px; font-size: 20px; text-align: center; }
+  .auto div b { display: block; font-size: 22px; color: #1e3a5f; }
+
+  /* 兩種用途 */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .card { border-radius: 14px; padding: 20px 22px; border: 2px solid; }
+  .card h3 { font-size: 27px; margin-bottom: 8px; }
+  .card ul { padding-left: 26px; }
+  .card li { font-size: 21px; margin: 3px 0; }
+  .card.game { border-color: #2d5b8a; background: #f3f7fc; } .card.game h3 { color: #2d5b8a; }
+  .card.story { border-color: #6b4fa0; background: #f7f4fc; } .card.story h3 { color: #6b4fa0; }
+  .card .hint { font-size: 19px; color: #64748b; margin-top: 8px; }
+
+  /* 注意 */
+  .warn { background: #fff8e6; border: 2px solid #e8a317; }
+  .warn h2 { color: #9a6200; } .warn .num { background: #e8a317; }
+  .fit { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  .fit .ok, .fit .ng { border-radius: 12px; padding: 16px 18px; }
+  .fit .ok { background: #eaf7ef; } .fit .ng { background: #fdecec; }
+  .fit h4 { font-size: 24px; margin-bottom: 8px; }
+  .fit .ok h4 { color: #217a4b; } .fit .ng h4 { color: #b42318; }
+  .fit li { font-size: 20px; margin-left: 24px; }
+  .line { display: flex; align-items: center; gap: 6px; margin: 6px 0 12px; }
+  .dot { width: 26px; height: 26px; border-radius: 50%; background: #217a4b; }
+  .bar { width: 34px; height: 4px; background: #217a4b; }
+  .warn .tip { font-size: 20px; margin-top: 14px; color: #5b4500; }
+
+  /* 步驟 */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .step { background: #f1f5fb; border-radius: 14px; padding: 18px; }
+  .step .n { font-size: 20px; color: #2d5b8a; font-weight: 700; }
+  .step b { display: block; font-size: 24px; margin: 4px 0 6px; }
+  .step p { font-size: 19px; color: #475569; }
+  code { white-space: nowrap; font-family: Menlo, Consolas, monospace; background: #e2e8f0; border-radius: 6px; padding: 1px 6px; font-size: .9em; }
+
+  .shot { display: grid; grid-template-columns: 430px 1fr; gap: 22px; align-items: center; }
+  .shot img { width: 430px; border-radius: 10px; border: 1px solid #cbd5e1; display: block; }
+  .shot ol { padding-left: 28px; }
+  .shot li { font-size: 21px; margin: 6px 0; }
+
+  /* 存檔 */
+  .save { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .save div { border-radius: 14px; padding: 16px 18px; background: #f1f5fb; }
+  .save b { font-size: 23px; display: block; margin-bottom: 4px; }
+  .save p { font-size: 19px; color: #475569; }
+  .save .rec { background: #e6f3ff; outline: 3px solid #2d5b8a; }
+  .note { font-size: 19px; color: #b42318; margin-top: 12px; }
+
+  /* 開源 */
+  .oss { background: linear-gradient(135deg, #1f2937 0%, #334155 100%); color: #fff; }
+  .oss h2 { color: #fff; } .oss .num { background: #f59e0b; }
+  .oss p { font-size: 23px; }
+  .oss .ai { margin-top: 14px; background: rgba(255,255,255,.08); border-radius: 12px; padding: 14px 18px; font-size: 20px; }
+  .oss .ai em { font-style: normal; color: #fcd34d; }
+  .oss code { background: rgba(255,255,255,.15); color: #fff; }
+
+  footer { text-align: center; margin-top: 26px; font-size: 22px; color: #475569; }
+  footer b { color: #1e3a5f; }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <div class="kicker">一圖看懂 ・ QUICK GUIDE</div>
+  <h1>關卡流程工具<small>Level Flow Tool</small></h1>
+  <p>把整款遊戲（或整個故事）排成「幕 → 章 → 段」，<br>一眼看出節奏、時長和強度起伏。</p>
+  <div class="pills">
+    <span class="pill">免安裝・雙擊就能用</span>
+    <span class="pill">不連網・資料只在你電腦</span>
+    <span class="pill">單一 HTML 檔</span>
+    <span class="pill">開源 MIT</span>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <section class="sec">
+    <h2><span class="num">1</span>它在做什麼</h2>
+    <div class="tree">
+      <div class="lv a"><b>幕</b><span>故事大段落<br>例：第一幕 出發</span></div>
+      <div class="arrow">▶</div>
+      <div class="lv c"><b>章</b><span>一個關卡／一集<br>例：CH.01 森林入口</span></div>
+      <div class="arrow">▶</div>
+      <div class="lv s"><b>段</b><span>節拍表的一列<br>時長、敵人、對白…</span></div>
+    </div>
+    <div class="auto">
+      <div><b>⏱ 總時長</b>段落加總，含實玩係數</div>
+      <div><b>📈 強度曲線</b>遊戲＋劇情兩條，拖點就改</div>
+      <div><b>▦ 分段藍圖</b>寬＝時長、色＝強度</div>
+      <div><b>⚔ 威脅點</b>敵人自動加總，超標變色</div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2><span class="num">2</span>兩種用法</h2>
+    <div class="two">
+      <div class="card game">
+        <h3>🎮 做遊戲關卡</h3>
+        <ul>
+          <li>每段填尺寸（幾個畫面寬）、敵人、拾取、重生點</li>
+          <li>敵人庫／道具庫統一管理，改名全部跟著改</li>
+          <li>玩家狀態：每章開場帶什麼武器、能力</li>
+          <li>單章匯出 JSON，給 LDtk、Tiled 或自製編輯器</li>
+        </ul>
+      </div>
+      <div class="card story">
+        <h3>✍️ 純粹拿來編劇</h3>
+        <ul>
+          <li>幕＝三幕結構，章＝一集／一場，段＝一個情節點</li>
+          <li>每段寫場景、出場角色、對戲腳本</li>
+          <li>劇情強度曲線檢查高潮與喘息</li>
+          <li>匯出 Markdown，直接變成大綱文件</li>
+        </ul>
+        <div class="hint">遊戲用的欄位（敵人、尺寸）留空就好，不影響使用。</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec warn">
+    <h2><span class="num">!</span>適合什麼樣的故事</h2>
+    <div class="fit">
+      <div class="ok">
+        <h4>✔ 一本道（線性）最適合</h4>
+        <div class="line"><i class="dot"></i><i class="bar"></i><i class="dot"></i><i class="bar"></i><i class="dot"></i><i class="bar"></i><i class="dot"></i><i class="bar"></i><i class="dot"></i></div>
+        <ul>
+          <li>關卡一關接一關的動作、射擊、平台遊戲</li>
+          <li>章節順序固定的劇情、漫畫、劇本</li>
+        </ul>
+      </div>
+      <div class="ng">
+        <h4>⚠ 開放世界／非線性要注意</h4>
+        <ul>
+          <li>工具只能排「一條」順序，沒有分支圖</li>
+          <li>總時長、強度曲線都假設照順序玩</li>
+          <li>多結局、自由探索的順序要自己規劃</li>
+        </ul>
+      </div>
+    </div>
+    <div class="tip">變通：每條路線各開一幕排成線性；或把分支寫在章的備註裡。真的需要分支圖，可以參考第 6 點自己改工具。</div>
+  </section>
+
+  <section class="sec">
+    <h2><span class="num">3</span>三步開始</h2>
+    <div class="steps">
+      <div class="step"><div class="n">STEP 1</div><b>下載</b><p>GitHub 頁面按綠色 <code>Code</code> → <code>Download ZIP</code>，右鍵「解壓縮全部」</p></div>
+      <div class="step"><div class="n">STEP 2</div><b>打開</b><p>雙擊 <code>Open-in-Edge.bat</code>（Windows）<br>或直接雙擊 <code>level-flow.html</code></p></div>
+      <div class="step"><div class="n">STEP 3</div><b>改範例</b><p>先看範例專案，直接改成你的。改壞了按「重設為範例」</p></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2><span class="num">4</span>基本操作</h2>
+    <div class="shot">
+      <img src="screenshot.jpg" alt="工具畫面">
+      <ol>
+        <li><b>點章節卡片</b> → 右邊打開編輯欄</li>
+        <li>在節拍表 <b>＋ 加一段</b>，填時長和內容</li>
+        <li><b>拖曳</b>卡片／段落換順序</li>
+        <li>下方分頁看 <b>曲線、藍圖</b>，管理各種庫</li>
+        <li>「專案設定」改名稱、畫面尺寸</li>
+        <li><b>Ctrl+Z</b> 上一步・<b>Ctrl+S</b> 存檔</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2><span class="num">5</span>存檔與備份</h2>
+    <div class="save">
+      <div><b>🌐 自動存瀏覽器</b><p>每次修改立刻存。同一台電腦、同一個瀏覽器重開就還在。</p></div>
+      <div class="rec"><b>💾 存成檔案（推薦）</b><p>選一個 .json，之後自動寫進去。放雲端資料夾就有雲端備份。限 Edge／Chrome。</p></div>
+      <div><b>⬇ 匯出備份</b><p>手動下載一份有日期的 .json，任何瀏覽器都能用。用「⬆ 匯入備份」還原。</p></div>
+    </div>
+    <div class="note">⚠ 清除瀏覽器資料會清掉瀏覽器那一份，一定要搭配「存成檔案」或「匯出備份」。</div>
+  </section>
+
+  <section class="sec oss">
+    <h2><span class="num">6</span>完全開源，歡迎魔改</h2>
+    <p>MIT 授權：可以免費使用、修改、再分享，商業專案也可以。<br>想自己動手改，或交給 AI 改，都非常歡迎。</p>
+    <div class="ai">
+      整個工具就是一個 <code>level-flow.html</code>（加兩個小 js），不用編譯。<br>
+      把檔案丟給 AI，直接說你要什麼，例如：<br>
+      <em>「每段加一個『背景音樂』欄位」</em>、<em>「把介面改成英文」</em>、<em>「加一個分支路線圖」</em>
+    </div>
+  </section>
+
+  <footer>完整說明見工具資料夾裡的 <b>README.md</b></footer>
+</div>
+</div>
+</body>
+</html>

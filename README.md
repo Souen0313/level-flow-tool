@@ -2,6 +2,8 @@
 
 規劃整款遊戲關卡用的網頁小工具：幕 → 章 → 段落（節拍表），每段可以填時長、尺寸、敵人、拾取、重生點、出場角色、機關演出和對戲腳本，工具會自動畫出強度曲線、分段藍圖，並加總時長和敵人威脅點。
 
+> 📄 **一圖看懂**：[直式 docs/guide.png](docs/guide.png)・[橫式 16:9 docs/guide_wide.png](docs/guide_wide.png)（可以直接轉傳給別人）
+
 **不用安裝任何東西**：只要一個瀏覽器（Windows 內建的 Edge 就可以），雙擊檔案就能用，也不用連網路。
 
 ![介面：上面是章節卡片，右邊是章節編輯欄](docs/screenshot.jpg)
@@ -88,6 +90,7 @@
 | `flow_md.js` | 計算和匯出 md／章節 JSON 的程式，工具會自動載入 |
 | `sample_data.js` | 範例資料（第一次打開和「重設為範例」用），你的資料不會寫進這裡 |
 | `Open-in-Edge.bat` | Windows 用 Edge 打開工具的捷徑 |
+| `docs/guide.png`、`docs/guide_wide.png` | 一圖看懂（直式、16:9 橫式；原始檔是同名 `.html`，改完用瀏覽器截圖） |
 
 ## 授權
 
